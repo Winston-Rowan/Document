@@ -1,0 +1,1676 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RRT* 算法全景图谱 — GitHub 开源项目与技术综述</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,700;1,400&family=Noto+Sans+SC:wght@300;400;500;700;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0c10;
+  --surface: #13161c;
+  --surface2: #1a1e26;
+  --border: #2a3040;
+  --text: #d0d4dc;
+  --text-dim: #6c7385;
+  --text-bright: #f0f2f8;
+  --accent-cyan: #00e5ff;
+  --accent-lime: #a0ff40;
+  --accent-magenta: #ff4088;
+  --accent-amber: #ffb840;
+  --accent-violet: #b388ff;
+  --accent-teal: #1de9b6;
+  --code-bg: #0d1117;
+  --grid-color: rgba(255,255,255,0.025);
+  --glow-cyan: rgba(0,229,255,0.15);
+  --glow-magenta: rgba(255,64,136,0.12);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: 'Noto Sans SC', 'Space Grotesk', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.7;
+  overflow-x: hidden;
+}
+
+/* ==================== BACKGROUND CANVAS ==================== */
+#bg-canvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.45;
+}
+
+/* ==================== HERO ==================== */
+.hero {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 4rem 2rem;
+}
+
+.hero::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 800px;
+  height: 800px;
+  background: radial-gradient(circle, rgba(0,229,255,0.04) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: -1;
+}
+
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 1.2rem;
+  border: 1px solid var(--accent-cyan);
+  border-radius: 100px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--accent-cyan);
+  letter-spacing: 0.1em;
+  margin-bottom: 2rem;
+  animation: fadeInDown 0.8s ease-out;
+}
+
+.hero-badge .dot {
+  width: 6px;
+  height: 6px;
+  background: var(--accent-cyan);
+  border-radius: 50%;
+  animation: pulse-dot 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; box-shadow: 0 0 6px var(--accent-cyan); }
+  50% { opacity: 0.3; box-shadow: 0 0 2px var(--accent-cyan); }
+}
+
+.hero h1 {
+  font-family: 'Space Grotesk', 'Noto Sans SC', sans-serif;
+  font-size: clamp(3rem, 8vw, 7rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  animation: fadeInUp 0.8s ease-out 0.1s both;
+}
+
+.hero h1 .rrt {
+  color: var(--accent-cyan);
+  text-shadow: 0 0 80px var(--glow-cyan);
+}
+
+.hero h1 .star {
+  color: var(--accent-magenta);
+  text-shadow: 0 0 80px var(--glow-magenta);
+}
+
+.hero-sub {
+  margin-top: 1.5rem;
+  font-size: 1.15rem;
+  color: var(--text-dim);
+  max-width: 600px;
+  animation: fadeInUp 0.8s ease-out 0.2s both;
+}
+
+.hero-stats {
+  display: flex;
+  gap: 3rem;
+  margin-top: 3rem;
+  animation: fadeInUp 0.8s ease-out 0.3s both;
+}
+
+.hero-stat {
+  text-align: center;
+}
+
+.hero-stat-val {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 2.5rem;
+  font-weight: 700;
+  color: var(--text-bright);
+}
+
+.hero-stat-val.cyan { color: var(--accent-cyan); }
+.hero-stat-val.magenta { color: var(--accent-magenta); }
+.hero-stat-val.lime { color: var(--accent-lime); }
+
+.hero-stat-label {
+  font-size: 0.8rem;
+  color: var(--text-dim);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeInDown {
+  from { opacity: 0; transform: translateY(-20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ==================== SCROLL INDICATOR ==================== */
+.scroll-indicator {
+  position: absolute;
+  bottom: 2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  animation: fadeInUp 0.8s ease-out 0.6s both;
+  color: var(--text-dim);
+  font-size: 0.7rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.scroll-line {
+  width: 1px;
+  height: 40px;
+  background: linear-gradient(to bottom, var(--accent-cyan), transparent);
+  animation: scroll-bounce 2s ease-in-out infinite;
+}
+
+@keyframes scroll-bounce {
+  0%, 100% { transform: scaleY(1); transform-origin: top; }
+  50% { transform: scaleY(0.4); transform-origin: top; }
+}
+
+/* ==================== MAIN CONTAINER ==================== */
+.main-container {
+  position: relative;
+  z-index: 1;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 2rem 6rem;
+}
+
+/* ==================== SECTION HEADERS ==================== */
+.section {
+  margin-bottom: 6rem;
+}
+
+.section-header {
+  margin-bottom: 3rem;
+}
+
+.section-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--accent-cyan);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  margin-bottom: 0.5rem;
+}
+
+.section-title {
+  font-family: 'Space Grotesk', 'Noto Sans SC', sans-serif;
+  font-size: 2.5rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-bright);
+  line-height: 1.2;
+}
+
+.section-title .highlight {
+  background: linear-gradient(135deg, var(--accent-cyan), var(--accent-violet));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.section-desc {
+  margin-top: 1rem;
+  color: var(--text-dim);
+  max-width: 650px;
+  font-size: 1.05rem;
+}
+
+/* ==================== INTRO CARDS ==================== */
+.intro-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.5rem;
+}
+
+.intro-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 2rem;
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.3s, transform 0.3s;
+}
+
+.intro-card:hover {
+  border-color: var(--accent-cyan);
+  transform: translateY(-2px);
+}
+
+.intro-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(90deg, var(--accent-cyan), var(--accent-violet));
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.4s ease;
+}
+
+.intro-card:hover::before {
+  transform: scaleX(1);
+}
+
+.intro-card-icon {
+  font-size: 2rem;
+  margin-bottom: 1rem;
+}
+
+.intro-card h3 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 1.15rem;
+  color: var(--text-bright);
+  margin-bottom: 0.6rem;
+}
+
+.intro-card p {
+  color: var(--text-dim);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+/* ==================== REPO TABLE ==================== */
+.repo-section {
+  margin-bottom: 6rem;
+}
+
+.repo-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+
+.repo-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 1.5rem 1.8rem;
+  display: grid;
+  grid-template-columns: 3fr 1fr 1fr 1.2fr 0.3fr;
+  align-items: center;
+  gap: 1.5rem;
+  transition: all 0.3s;
+  position: relative;
+  cursor: pointer;
+  text-decoration: none;
+  color: inherit;
+}
+
+.repo-card:hover {
+  border-color: var(--accent-cyan);
+  background: var(--surface2);
+  transform: translateX(4px);
+}
+
+.repo-card::after {
+  content: '↗';
+  font-family: sans-serif;
+  color: var(--text-dim);
+  transition: color 0.3s;
+}
+
+.repo-card:hover::after {
+  color: var(--accent-cyan);
+}
+
+.repo-rank {
+  position: absolute;
+  left: -1.5rem;
+  top: 50%;
+  transform: translateY(-50%);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--text-dim);
+  display: none;
+}
+
+.repo-name {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.repo-name .title {
+  font-weight: 600;
+  color: var(--text-bright);
+  font-size: 1rem;
+}
+
+.repo-name .path {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--text-dim);
+}
+
+.repo-lang {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.lang-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.lang-dot.py { background: #3572A5; }
+.lang-dot.cpp { background: #f34b7d; }
+.lang-dot.m { background: #e16737; }
+
+.repo-lang span {
+  font-size: 0.85rem;
+  color: var(--text-dim);
+}
+
+.repo-stars {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.9rem;
+  color: var(--accent-amber);
+}
+
+.repo-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.6rem;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.tag.primary {
+  border-color: var(--accent-cyan);
+  color: var(--accent-cyan);
+}
+
+/* ==================== ALGORITHM TREE ==================== */
+.alg-tree {
+  position: relative;
+  padding: 2rem 0;
+}
+
+.tree-root {
+  background: var(--surface);
+  border: 2px solid var(--accent-cyan);
+  padding: 1.2rem 2rem;
+  text-align: center;
+  max-width: 280px;
+  margin: 0 auto 3rem;
+  position: relative;
+  box-shadow: 0 0 40px var(--glow-cyan);
+}
+
+.tree-root h3 {
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--accent-cyan);
+  font-size: 1.2rem;
+}
+
+.tree-root p {
+  color: var(--text-dim);
+  font-size: 0.75rem;
+  margin-top: 0.3rem;
+}
+
+.tree-branches {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.5rem;
+  position: relative;
+}
+
+.tree-branches::before {
+  content: '';
+  position: absolute;
+  top: -2rem;
+  left: 50%;
+  width: 1px;
+  height: 2rem;
+  background: var(--accent-cyan);
+  opacity: 0.3;
+}
+
+.branch-group {
+  border-top: 2px solid var(--border);
+  padding-top: 1.5rem;
+  position: relative;
+}
+
+.branch-group::before {
+  content: '';
+  position: absolute;
+  top: -2px;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: var(--accent-violet);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.branch-group:hover::before {
+  opacity: 1;
+}
+
+.branch-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--accent-violet);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  margin-bottom: 1rem;
+}
+
+.branch-items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.branch-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 1rem;
+  transition: all 0.25s;
+}
+
+.branch-item:hover {
+  border-color: var(--accent-violet);
+  background: var(--surface2);
+}
+
+.branch-item h4 {
+  font-family: 'Space Grotesk', sans-serif;
+  color: var(--text-bright);
+  font-size: 0.95rem;
+  margin-bottom: 0.3rem;
+}
+
+.branch-item p {
+  color: var(--text-dim);
+  font-size: 0.78rem;
+}
+
+/* ==================== ALGORITHM DETAIL CARDS ==================== */
+.alg-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.2rem;
+}
+
+.alg-detail-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 1.8rem;
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.3s;
+}
+
+.alg-detail-card:hover {
+  border-color: var(--accent-teal);
+}
+
+.alg-detail-card .alg-idx {
+  position: absolute;
+  top: -0.5rem;
+  right: 1rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 4rem;
+  font-weight: 700;
+  color: rgba(255,255,255,0.02);
+  pointer-events: none;
+}
+
+.alg-detail-card h4 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 1.1rem;
+  color: var(--accent-teal);
+  margin-bottom: 0.4rem;
+}
+
+.alg-detail-card .paper-ref {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--text-dim);
+  margin-bottom: 0.8rem;
+}
+
+.alg-detail-card p {
+  color: var(--text-dim);
+  font-size: 0.85rem;
+  line-height: 1.65;
+}
+
+.alg-detail-card .features {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.8rem;
+}
+
+.feature-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.6rem;
+  padding: 0.2rem 0.5rem;
+  background: rgba(29,233,182,0.08);
+  border: 1px solid rgba(29,233,182,0.25);
+  color: var(--accent-teal);
+}
+
+/* ==================== COMPARISON TABLE ==================== */
+.comp-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+}
+
+.comp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.comp-table thead th {
+  background: var(--surface2);
+  color: var(--text-bright);
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 600;
+  padding: 1rem 1.2rem;
+  text-align: left;
+  border-bottom: 2px solid var(--border);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.comp-table tbody td {
+  padding: 0.9rem 1.2rem;
+  border-bottom: 1px solid rgba(42,48,64,0.5);
+  color: var(--text-dim);
+  vertical-align: top;
+}
+
+.comp-table tbody tr {
+  transition: background 0.2s;
+}
+
+.comp-table tbody tr:hover {
+  background: var(--surface);
+}
+
+.comp-table .algo-name {
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 600;
+  color: var(--text-bright);
+  white-space: nowrap;
+}
+
+.comp-table .check {
+  color: var(--accent-lime);
+}
+.comp-table .cross {
+  color: rgba(255,255,255,0.2);
+}
+.comp-table .partial {
+  color: var(--accent-amber);
+}
+
+/* ==================== APPLICATION SECTION ==================== */
+.app-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.2rem;
+}
+
+.app-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 1.8rem;
+  text-align: center;
+  transition: all 0.3s;
+}
+
+.app-card:hover {
+  border-color: var(--accent-magenta);
+  transform: translateY(-4px);
+}
+
+.app-card .icon {
+  font-size: 2.5rem;
+  margin-bottom: 1rem;
+}
+
+.app-card h4 {
+  font-family: 'Space Grotesk', sans-serif;
+  color: var(--text-bright);
+  font-size: 0.95rem;
+  margin-bottom: 0.4rem;
+}
+
+.app-card p {
+  color: var(--text-dim);
+  font-size: 0.78rem;
+}
+
+/* ==================== QUOTE ==================== */
+.quote-block {
+  border-left: 3px solid var(--accent-cyan);
+  padding: 2rem 2.5rem;
+  margin: 3rem 0;
+  background: var(--surface);
+  position: relative;
+}
+
+.quote-block p {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 1.15rem;
+  color: var(--text-bright);
+  font-style: italic;
+  line-height: 1.6;
+}
+
+.quote-block .cite {
+  margin-top: 0.8rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--text-dim);
+}
+
+/* ==================== FOOTER ==================== */
+.footer {
+  border-top: 1px solid var(--border);
+  padding-top: 3rem;
+}
+
+.footer-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2rem;
+  margin-bottom: 3rem;
+}
+
+.footer-col h4 {
+  font-family: 'Space Grotesk', sans-serif;
+  color: var(--text-bright);
+  font-size: 0.85rem;
+  margin-bottom: 1rem;
+}
+
+.footer-col a {
+  display: block;
+  color: var(--text-dim);
+  text-decoration: none;
+  font-size: 0.8rem;
+  margin-bottom: 0.4rem;
+  transition: color 0.2s;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.footer-col a:hover {
+  color: var(--accent-cyan);
+}
+
+.footer-bottom {
+  text-align: center;
+  padding: 2rem 0;
+  color: var(--text-dim);
+  font-size: 0.75rem;
+  border-top: 1px solid rgba(42,48,64,0.3);
+}
+
+/* ==================== RESPONSIVE ==================== */
+@media (max-width: 900px) {
+  .intro-grid { grid-template-columns: 1fr; }
+  .tree-branches { grid-template-columns: 1fr; }
+  .alg-detail-grid { grid-template-columns: 1fr; }
+  .app-grid { grid-template-columns: repeat(2, 1fr); }
+  .repo-card {
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+  }
+  .section-title { font-size: 1.8rem; }
+  .hero-stats { flex-direction: column; gap: 1.5rem; }
+}
+
+@media (max-width: 600px) {
+  .app-grid { grid-template-columns: 1fr; }
+  .hero h1 { font-size: 2.5rem; }
+  .repo-card { padding: 1rem; }
+}
+</style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+
+<!-- ============ HERO ============ -->
+<section class="hero">
+  <div class="hero-badge">
+    <span class="dot"></span> SAMPLING-BASED MOTION PLANNING
+  </div>
+  <h1>
+    <span class="rrt">RRT</span><span class="star">*</span>
+  </h1>
+  <p class="hero-sub">
+    快速探索随机树星 — 渐进最优的采样路径规划算法，<br>涵盖 GitHub 全部开源实现及其变体综述
+  </p>
+  <div class="hero-stats">
+    <div class="hero-stat">
+      <div class="hero-stat-val cyan">40+</div>
+      <div class="hero-stat-label">GitHub 项目</div>
+    </div>
+    <div class="hero-stat">
+      <div class="hero-stat-val magenta">15+</div>
+      <div class="hero-stat-label">算法变体</div>
+    </div>
+    <div class="hero-stat">
+      <div class="hero-stat-val lime">8.4k+</div>
+      <div class="hero-stat-label">最高 Stars</div>
+    </div>
+  </div>
+  <div class="scroll-indicator">
+    <span>滚动探索</span>
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+<!-- ============ MAIN CONTENT ============ -->
+<div class="main-container">
+
+  <!-- ===== WHAT IS RRT* ===== -->
+  <section class="section">
+    <div class="section-header">
+      <div class="section-label">// 01 · 算法起源</div>
+      <h2 class="section-title">什么是 <span class="highlight">RRT*</span>？</h2>
+      <p class="section-desc">
+        RRT* (Rapidly-exploring Random Tree Star) 由 Karaman & Frazzoli 于 2011 年提出，
+        是对经典 RRT 算法的渐进最优改进版本。它在随机采样构建搜索树的同时，
+        通过「重新布线」(rewiring) 机制持续优化路径代价，保证在采样次数趋于无穷时收敛到最优解。
+      </p>
+    </div>
+
+    <div class="intro-grid">
+      <div class="intro-card">
+        <div class="intro-card-icon">🌳</div>
+        <h3>随机采样探索</h3>
+        <p>在状态空间中均匀随机采样，将新节点连接到树中距离最近的已有节点，逐步覆盖整个自由空间。</p>
+      </div>
+      <div class="intro-card">
+        <div class="intro-card-icon">⚡</div>
+        <h3>重新布线 (Rewiring)</h3>
+        <p>每当新节点加入，在其邻域内寻找所有可能通过新节点获得更低代价的节点，并更新其父节点连接。</p>
+      </div>
+      <div class="intro-card">
+        <div class="intro-card-icon">🎯</div>
+        <h3>渐进最优性</h3>
+        <p>数学上严格证明：当采样次数 N → ∞，RRT* 以概率 1 收敛到全局最优路径（Probabilistic Completeness + Asymptotic Optimality）。</p>
+      </div>
+    </div>
+
+    <div class="quote-block">
+      <p>"RRT* is a sampling-based algorithm that provides asymptotic optimality guarantees for motion planning problems — it almost-surely converges to the optimal solution as the number of samples approaches infinity."</p>
+      <div class="cite">— Karaman & Frazzoli, "Sampling-based Algorithms for Optimal Motion Planning", IJRR 2011</div>
+    </div>
+  </section>
+
+  <!-- ===== TOP GITHUB REPOS ===== -->
+  <section class="repo-section">
+    <div class="section-header">
+      <div class="section-label">// 02 · GitHub 项目总览</div>
+      <h2 class="section-title">核心 <span class="highlight">开源仓库</span>排名</h2>
+    </div>
+
+    <div class="repo-grid">
+      <!-- 1 -->
+      <a class="repo-card" href="https://github.com/zhm-real/PathPlanning" target="_blank">
+        <div class="repo-name">
+          <span class="title">PathPlanning</span>
+          <span class="path">zhm-real/PathPlanning</span>
+        </div>
+        <div class="repo-lang"><span class="lang-dot py"></span><span>Python</span></div>
+        <div class="repo-stars">★ ~8,400</div>
+        <div class="repo-tags">
+          <span class="tag primary">RRT*</span><span class="tag">Informed RRT*</span><span class="tag">RRT*-Smart</span><span class="tag">Anytime RRT*</span><span class="tag">RRT-Connect</span><span class="tag">2D+3D</span><span class="tag">Animation</span>
+        </div>
+      </a>
+      <!-- 2 -->
+      <a class="repo-card" href="https://github.com/ompl/ompl" target="_blank">
+        <div class="repo-name">
+          <span class="title">OMPL — Open Motion Planning Library</span>
+          <span class="path">ompl/ompl</span>
+        </div>
+        <div class="repo-lang"><span class="lang-dot cpp"></span><span>C++</span></div>
+        <div class="repo-stars">★ ~1,400</div>
+        <div class="repo-tags">
+          <span class="tag primary">RRT*</span><span class="tag">Informed RRT*</span><span class="tag">BIT*</span><span class="tag">FMT*</span><span class="tag">PRM*</span><span class="tag">Python绑定</span><span class="tag">MoveIt</span>
+        </div>
+      </a>
+      <!-- 3 -->
+      <a class="repo-card" href="https://github.com/ai-winter/ros_motion_planning" target="_blank">
+        <div class="repo-name">
+          <span class="title">ros_motion_planning</span>
+          <span class="path">ai-winter/ros_motion_planning</span>
+        </div>
+        <div class="repo-lang"><span class="lang-dot cpp"></span><span>C++</span></div>
+        <div class="repo-stars">★ ~2,400</div>
+        <div class="repo-tags">
+          <span class="tag primary">RRT*</span><span class="tag">RRT-Connect</span><span class="tag">Informed RRT*</span><span class="tag">ROS插件</span><span class="tag">A*</span><span class="tag">MPC</span><span class="tag">LQR</span>
+        </div>
+      </a>
+      <!-- 4 -->
+      <a class="repo-card" href="https://github.com/motion-planning/rrt-algorithms" target="_blank">
+        <div class="repo-name">
+          <span class="title">rrt-algorithms</span>
+          <span class="path">motion-planning/rrt-algorithms</span>
+        </div>
+        <div class="repo-lang"><span class="lang-dot py"></span><span>Python</span></div>
+        <div class="repo-stars">★ ~549</div>
+        <div class="repo-tags">
+          <span class="tag primary">RRT*</span><span class="tag">Bidirectional RRT*</span><span class="tag">RRT-Connect</span><span class="tag">n维</span><span class="tag">R-tree</span><span class="tag">Plotly 3D</span>
+        </div>
+      </a>
+      <!-- 5 -->
+      <a class="repo-card" href="https://github.com/vss2sn/path_planning" target="_blank">
+        <div class="repo-name">
+          <span class="title">path_planning</span>
+          <span class="path">vss2sn/path_planning</span>
+        </div>
+        <div class="repo-lang"><span class="lang-dot cpp"></span><span>C++</span></div>
+        <div class="repo-stars">★ ~321</div>
+        <div class="repo-tags">
+          <span class="tag primary">RRT*</span><span class="tag">RRT</span><span class="tag">A*</span><span class="tag">D*</span><span class="tag">网格搜索</span>
+        </div>
+      </a>
+      <!-- 6 -->
+      <a class="repo-card" href="https://github.com/RoboJackets/rrt" target="_blank">
+        <div class="repo-name">
+          <span class="title">rrt</span>
+          <span class="path">RoboJackets/rrt (archived)</span>
+        </div>
+        <div class="repo-lang"><span class="lang-dot cpp"></span><span>C++</span></div>
+        <div class="repo-stars">★ ~250</div>
+        <div class="repo-tags">
+          <span class="tag primary">RRT*</span><span class="tag">RRT</span><span class="tag">经典参考</span>
+        </div>
+      </a>
+      <!-- 7 -->
+      <a class="repo-card" href="https://github.com/ai-winter/python_motion_planning" target="_blank">
+        <div class="repo-name">
+          <span class="title">python_motion_planning</span>
+          <span class="path">ai-winter/python_motion_planning</span>
+        </div>
+        <div class="repo-lang"><span class="lang-dot py"></span><span>Python</span></div>
+        <div class="repo-stars">★ ~247</div>
+        <div class="repo-tags">
+          <span class="tag primary">RRT*</span><span class="tag">A*</span><span class="tag">D*</span><span class="tag">Hybrid A*</span><span class="tag">可视化</span>
+        </div>
+      </a>
+      <!-- 8 -->
+      <a class="repo-card" href="https://github.com/olzhas/rrt_toolbox" target="_blank">
+        <div class="repo-name">
+          <span class="title">rrt_toolbox</span>
+          <span class="path">olzhas/rrt_toolbox</span>
+        </div>
+        <div class="repo-lang"><span class="lang-dot m"></span><span>MATLAB</span></div>
+        <div class="repo-stars">★ ~151</div>
+        <div class="repo-tags">
+          <span class="tag primary">RRT*</span><span class="tag">RRT*FN</span><span class="tag">RRT</span><span class="tag">可视化</span><span class="tag">n-DOF</span>
+        </div>
+      </a>
+      <!-- 9 -->
+      <a class="repo-card" href="https://github.com/caelan/motion-planners" target="_blank">
+        <div class="repo-name">
+          <span class="title">motion-planners</span>
+          <span class="path">caelan/motion-planners</span>
+        </div>
+        <div class="repo-lang"><span class="lang-dot py"></span><span>Python</span></div>
+        <div class="repo-stars">★ ~124</div>
+        <div class="repo-tags">
+          <span class="tag primary">RRT*</span><span class="tag">PRM</span><span class="tag">多种规划器</span><span class="tag">轻量级</span>
+        </div>
+      </a>
+      <!-- 10 -->
+      <a class="repo-card" href="https://github.com/medalotte/sampling-based-planners" target="_blank">
+        <div class="repo-name">
+          <span class="title">sampling-based-planners</span>
+          <span class="path">medalotte/sampling-based-planners</span>
+        </div>
+        <div class="repo-lang"><span class="lang-dot cpp"></span><span>C++</span></div>
+        <div class="repo-stars">★ ~115</div>
+        <div class="repo-tags">
+          <span class="tag primary">RRT*</span><span class="tag">Informed RRT*</span><span class="tag">kd-tree</span><span class="tag">shared-lib</span>
+        </div>
+      </a>
+      <!-- 11 -->
+      <a class="repo-card" href="https://github.com/erdos-project/rrt_star_planner" target="_blank">
+        <div class="repo-name">
+          <span class="title">rrt_star_planner</span>
+          <span class="path">erdos-project/rrt_star_planner</span>
+        </div>
+        <div class="repo-lang"><span class="lang-dot cpp"></span><span>C++ / Python 绑定</span></div>
+        <div class="repo-stars">★ —</div>
+        <div class="repo-tags">
+          <span class="tag primary">RRT*</span><span class="tag">Python wrapper</span><span class="tag">~6ms</span><span class="tag">自动驾驶</span>
+        </div>
+      </a>
+      <!-- 12 -->
+      <a class="repo-card" href="https://github.com/Leo-7GOAT/path-planning-algorithms" target="_blank">
+        <div class="repo-name">
+          <span class="title">path-planning-algorithms</span>
+          <span class="path">Leo-7GOAT/path-planning-algorithms</span>
+        </div>
+        <div class="repo-lang"><span class="lang-dot py"></span><span>Python</span></div>
+        <div class="repo-stars">★ —</div>
+        <div class="repo-tags">
+          <span class="tag primary">RRT*</span><span class="tag">14算法对比</span><span class="tag">GIF演示</span><span class="tag">Benchmark</span>
+        </div>
+      </a>
+      <!-- 13 -->
+      <a class="repo-card" href="https://github.com/tedhuang96/nirrt_star" target="_blank">
+        <div class="repo-name">
+          <span class="title">nirrt_star (ICRA 2024)</span>
+          <span class="path">tedhuang96/nirrt_star</span>
+        </div>
+        <div class="repo-lang"><span class="lang-dot py"></span><span>Python</span></div>
+        <div class="repo-stars">★ —</div>
+        <div class="repo-tags">
+          <span class="tag primary">Neural RRT*</span><span class="tag">深度学习</span><span class="tag">ICRA 2024</span><span class="tag">前沿</span>
+        </div>
+      </a>
+      <!-- 14 -->
+      <a class="repo-card" href="https://github.com/ahq1993/p-rrtstar" target="_blank">
+        <div class="repo-name">
+          <span class="title">P-RRT*</span>
+          <span class="path">ahq1993/p-rrtstar</span>
+        </div>
+        <div class="repo-lang"><span class="lang-dot cpp"></span><span>C++</span></div>
+        <div class="repo-stars">★ —</div>
+        <div class="repo-tags">
+          <span class="tag primary">Potential-RRT*</span><span class="tag">人工势场</span><span class="tag">定向采样</span><span class="tag">Dubins</span>
+        </div>
+      </a>
+      <!-- 15 -->
+      <a class="repo-card" href="https://github.com/LTU-RAI/ExplorationRRT" target="_blank">
+        <div class="repo-name">
+          <span class="title">ExplorationRRT (ERRT)</span>
+          <span class="path">LTU-RAI/ExplorationRRT</span>
+        </div>
+        <div class="repo-lang"><span class="lang-dot cpp"></span><span>C++ / ROS</span></div>
+        <div class="repo-stars">★ —</div>
+        <div class="repo-tags">
+          <span class="tag primary">RRT*</span><span class="tag">3D UAV</span><span class="tag">ROS</span><span class="tag">GPS拒止</span><span class="tag">地下环境</span>
+        </div>
+      </a>
+      <!-- 16 -->
+      <a class="repo-card" href="https://github.com/Mdhvince/UAV-Autonomous-control" target="_blank">
+        <div class="repo-name">
+          <span class="title">UAV-Autonomous-control</span>
+          <span class="path">Mdhvince/UAV-Autonomous-control</span>
+        </div>
+        <div class="repo-lang"><span class="lang-dot py"></span><span>Python</span></div>
+        <div class="repo-stars">★ —</div>
+        <div class="repo-tags">
+          <span class="tag primary">RRT*</span><span class="tag">无人机</span><span class="tag">最小Snap</span><span class="tag">SLAM</span><span class="tag">3D</span>
+        </div>
+      </a>
+    </div>
+  </section>
+
+  <!-- ===== ALGORITHM TREE ===== -->
+  <section class="section">
+    <div class="section-header">
+      <div class="section-label">// 03 · 算法族谱</div>
+      <h2 class="section-title">RRT* <span class="highlight">变体演化树</span></h2>
+      <p class="section-desc">从原始 RRT 到 RRT*，再衍生出多达十余种变体，覆盖速度优化、内存优化、动力学约束、动态环境等不同需求场景。</p>
+    </div>
+
+    <div class="alg-tree">
+      <div class="tree-root">
+        <h3>RRT (1998)</h3>
+        <p>LaValle — 概率完备，非最优</p>
+      </div>
+      <div class="tree-branches" style="grid-template-columns: repeat(4, 1fr);">
+        <!-- Branch 1: Optimality -->
+        <div class="branch-group" style="border-top-color: var(--accent-cyan);">
+          <div class="branch-label" style="color: var(--accent-cyan);">最优性导向</div>
+          <div class="branch-items">
+            <div class="branch-item"><h4>RRT* (2011)</h4><p>Karaman & Frazzoli — 渐进最优，全局重布线</p></div>
+            <div class="branch-item"><h4>Informed RRT* (2014)</h4><p>Gammell — 椭圆启发式采样，加速收敛</p></div>
+            <div class="branch-item"><h4>RRT*-Smart (2013)</h4><p>Islam — 智能路径优化 + 智能采样</p></div>
+            <div class="branch-item"><h4>BIT* (2015)</h4><p>Gammell — 批量采样，像图搜索的RRT*</p></div>
+          </div>
+        </div>
+        <!-- Branch 2: Speed -->
+        <div class="branch-group" style="border-top-color: var(--accent-lime);">
+          <div class="branch-label" style="color: var(--accent-lime);">速度 / 实时性</div>
+          <div class="branch-items">
+            <div class="branch-item"><h4>RRT-Connect (2000)</h4><p>Kuffner — 双树贪婪连接，快速初始解</p></div>
+            <div class="branch-item"><h4>Anytime RRT* (2011)</h4><p>Karaman — 随时返回当前最优解</p></div>
+            <div class="branch-item"><h4>RT-RRT* (2013)</h4><p>Naderi — 实时动态重布线</p></div>
+            <div class="branch-item"><h4>Extended-RRT</h4><p>实时随机路径规划导航</p></div>
+          </div>
+        </div>
+        <!-- Branch 3: Kinodynamic -->
+        <div class="branch-group" style="border-top-color: var(--accent-magenta);">
+          <div class="branch-label" style="color: var(--accent-magenta);">动力学约束</div>
+          <div class="branch-items">
+            <div class="branch-item"><h4>Kinodynamic RRT* (2012)</h4><p>Webb & Berg — 非直线Steer，满足运动学</p></div>
+            <div class="branch-item"><h4>Closed-Loop RRT*</h4><p>闭环预测控制，城市自动驾驶</p></div>
+            <div class="branch-item"><h4>Spline-RRT*</h4><p>样条曲线平滑，固定翼UAV</p></div>
+            <div class="branch-item"><h4>RRT* + Dubins</h4><p>Dubins曲线用于非完整约束车辆</p></div>
+          </div>
+        </div>
+        <!-- Branch 4: Hybrid -->
+        <div class="branch-group" style="border-top-color: var(--accent-amber);">
+          <div class="branch-label" style="color: var(--accent-amber);">混合 / 智能</div>
+          <div class="branch-items">
+            <div class="branch-item"><h4>P-RRT* (2015)</h4><p>Qureshi — 人工势场 + RRT*定向采样</p></div>
+            <div class="branch-item"><h4>Neural RRT* (2024)</h4><p>Huang — 神经网络学习引导采样</p></div>
+            <div class="branch-item"><h4>IB-RRT*</h4><p>智能双向RRT*，高效探索</p></div>
+            <div class="branch-item"><h4>Focused RRT*</h4><p>隧道聚焦采样，结合名义路径</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== ALGORITHM DETAILS ===== -->
+  <section class="section">
+    <div class="section-header">
+      <div class="section-label">// 04 · 算法详解</div>
+      <h2 class="section-title">15种 <span class="highlight">RRT* 变体</span>技术深度解析</h2>
+    </div>
+    <div class="alg-detail-grid">
+      <!-- 1 -->
+      <div class="alg-detail-card">
+        <div class="alg-idx">01</div>
+        <h4>经典 RRT*</h4>
+        <div class="paper-ref">Karaman & Frazzoli, IJRR 2011</div>
+        <p>标准版本：随机采样 → 找最近节点 → Steer扩展 → 邻域重布线。每次迭代 O(log N) 的最近邻查找，通过ChooseParent和Rewire两步保证渐进最优性。核心创新在于新节点不仅连接最近节点，还考虑邻域内所有可能更优的父节点。</p>
+        <div class="features">
+          <span class="feature-badge">渐进最优</span><span class="feature-badge">全局重布线</span><span class="feature-badge">概率完备</span>
+        </div>
+      </div>
+      <!-- 2 -->
+      <div class="alg-detail-card">
+        <div class="alg-idx">02</div>
+        <h4>Informed RRT*</h4>
+        <div class="paper-ref">Gammell, Srinivasa & Barfoot, IROS 2014</div>
+        <p>找到初始解后，利用当前最优路径长度构造超椭球区域，将后续采样约束在椭球内部。这一启发式大幅减少了无效采样，使得收敛速度相比标准 RRT* 有数量级的提升，同时保持渐进最优性证明。</p>
+        <div class="features">
+          <span class="feature-badge">椭圆启发采样</span><span class="feature-badge">快速收敛</span><span class="feature-badge">数学证明</span>
+        </div>
+      </div>
+      <!-- 3 -->
+      <div class="alg-detail-card">
+        <div class="alg-idx">03</div>
+        <h4>RRT*-Smart</h4>
+        <div class="paper-ref">Islam, Nasir, Malik et al., 2013</div>
+        <p>在 RRT* 基础上增加路径优化（去除冗余节点）和智能采样两个阶段。先对已有路径执行二分优化，再在优化后路径的邻近区域集中采样，显著加速收敛到最优解。特别适用于有大量障碍物的复杂环境。</p>
+        <div class="features">
+          <span class="feature-badge">路径优化</span><span class="feature-badge">智能采样</span><span class="feature-badge">二分去冗余</span>
+        </div>
+      </div>
+      <!-- 4 -->
+      <div class="alg-detail-card">
+        <div class="alg-idx">04</div>
+        <h4>RRT*-Connect</h4>
+        <div class="paper-ref">结合 RRT-Connect (Kuffner, 2000) + RRT*</div>
+        <p>维护两棵分别以起点和终点为根的搜索树，交替向对方扩展。每棵树遵循 RRT* 的 ChooseParent 和 Rewire 规则，从而实现双向渐进最优。在实践中显著减少首解时间和收敛所需的迭代次数。</p>
+        <div class="features">
+          <span class="feature-badge">双向搜索</span><span class="feature-badge">快速首解</span><span class="feature-badge">最优收敛</span>
+        </div>
+      </div>
+      <!-- 5 -->
+      <div class="alg-detail-card">
+        <div class="alg-idx">05</div>
+        <h4>Anytime RRT*</h4>
+        <div class="paper-ref">Karaman et al., ICRA 2011</div>
+        <p>面向实时需求的变体：机器人先在有限时间内执行当前找到的最佳路径，同时后台持续优化搜索树。当更好的路径被发现时无缝切换。适合在线运动规划场景，如无人机实时避障。</p>
+        <div class="features">
+          <span class="feature-badge">随时返回解</span><span class="feature-badge">在线规划</span><span class="feature-badge">持续优化</span>
+        </div>
+      </div>
+      <!-- 6 -->
+      <div class="alg-detail-card">
+        <div class="alg-idx">06</div>
+        <h4>Kinodynamic RRT*</h4>
+        <div class="paper-ref">Webb & van den Berg, 2012</div>
+        <p>将 RRT* 扩展到动力学约束空间。Steer 函数不再使用直线连接，而是调用满足系统动力学（速度、加速度、转弯半径等约束）的控制器生成可行轨迹。保证在动力学约束下的渐进最优性。</p>
+        <div class="features">
+          <span class="feature-badge">动力学约束</span><span class="feature-badge">控制器Steer</span><span class="feature-badge">非完整系统</span>
+        </div>
+      </div>
+      <!-- 7 -->
+      <div class="alg-detail-card">
+        <div class="alg-idx">07</div>
+        <h4>RRT*FN (Fixed Nodes)</h4>
+        <div class="paper-ref">Adiyatov & Varol, 2013</div>
+        <p>内存高效的 RRT* 变体：设定树的最大节点数上限，当达到限制时智能删除低贡献节点（叶子节点或无子节点），保证内存使用有界。同时通过启发式删除策略维持渐进最优性。</p>
+        <div class="features">
+          <span class="feature-badge">固定节点数</span><span class="feature-badge">内存有界</span><span class="feature-badge">渐进最优</span>
+        </div>
+      </div>
+      <!-- 8 -->
+      <div class="alg-detail-card">
+        <div class="alg-idx">08</div>
+        <h4>RT-RRT* (Real-Time RRT*)</h4>
+        <div class="paper-ref">Naderi, Rajamäki & Hämäläinen, 2013</div>
+        <p>面向动态环境的实时规划器。当障碍物移动改变环境时，不是重新构建整个树，而是高效地修剪受影响的子树并修复连接，实现毫秒级的在线重新规划。适用于动态障碍物环境。</p>
+        <div class="features">
+          <span class="feature-badge">动态环境</span><span class="feature-badge">树修复</span><span class="feature-badge">实时重规划</span>
+        </div>
+      </div>
+      <!-- 9 -->
+      <div class="alg-detail-card">
+        <div class="alg-idx">09</div>
+        <h4>BIT* (Batch Informed Trees)</h4>
+        <div class="paper-ref">Gammell, Srinivasa & Barfoot, IJRR 2020</div>
+        <p>结合采样和图搜索的方法：批量采样一组状态，用启发式图搜索（类似 A*）在采样点之间寻找连接，再用 RRT*-style 重布线优化。保持了 RRT* 的渐进最优性，但在实践中收敛远快于 RRT*。</p>
+        <div class="features">
+          <span class="feature-badge">批量采样</span><span class="feature-badge">图搜索Hybrid</span><span class="feature-badge">极速收敛</span>
+        </div>
+      </div>
+      <!-- 10 -->
+      <div class="alg-detail-card">
+        <div class="alg-idx">10</div>
+        <h4>P-RRT* (Potential RRT*)</h4>
+        <div class="paper-ref">Qureshi & Ayaz, 2015</div>
+        <p>引入人工势场 (APF) 指导 RRT* 的采样方向。目标点产生吸引力，障碍物产生排斥力，采样时以一定概率选择沿势场梯度方向扩展，大大提高了在有大量障碍物环境中的探索效率。</p>
+        <div class="features">
+          <span class="feature-badge">人工势场</span><span class="feature-badge">定向采样</span><span class="feature-badge">障碍物密集</span>
+        </div>
+      </div>
+      <!-- 11 -->
+      <div class="alg-detail-card">
+        <div class="alg-idx">11</div>
+        <h4>Closed-Loop RRT* (CL-RRT*)</h4>
+        <div class="paper-ref">Kuwata et al., 2009</div>
+        <p>将闭环预测控制嵌入 RRT* 框架。扩展树时使用低层控制器仿真车辆的前向运动，确保每条边都是物理可行的闭环轨迹。被 MIT 团队用于 DARPA 城市挑战赛的自动驾驶车辆。</p>
+        <div class="features">
+          <span class="feature-badge">闭环控制</span><span class="feature-badge">自动驾驶</span><span class="feature-badge">DARPA</span>
+        </div>
+      </div>
+      <!-- 12 -->
+      <div class="alg-detail-card">
+        <div class="alg-idx">12</div>
+        <h4>Spline-RRT*</h4>
+        <div class="paper-ref">3D UAV 路径平滑</div>
+        <p>在 RRT* 生成的离散路径点上应用 B 样条或三次样条平滑，使最终轨迹满足 UAV 的连续曲率要求。特别适用于固定翼飞行器，其无法跟踪折线路径，要求 C² 连续性。</p>
+        <div class="features">
+          <span class="feature-badge">B样条平滑</span><span class="feature-badge">C²连续</span><span class="feature-badge">固定翼UAV</span>
+        </div>
+      </div>
+      <!-- 13 -->
+      <div class="alg-detail-card">
+        <div class="alg-idx">13</div>
+        <h4>Dubins-RRT*</h4>
+        <div class="paper-ref">非完整约束车辆</div>
+        <p>将 RRT* 的直线 Steer 函数替换为 Dubins 曲线（LSL, RSR, LSR, RSL），从而保证每条边都满足车辆的最小转弯半径约束。广泛应用于无人车及类车机器人的路径规划。</p>
+        <div class="features">
+          <span class="feature-badge">Dubins曲线</span><span class="feature-badge">最小转弯半径</span><span class="feature-badge">无人车</span>
+        </div>
+      </div>
+      <!-- 14 -->
+      <div class="alg-detail-card">
+        <div class="alg-idx">14</div>
+        <h4>Neural Informed RRT* (NIRRT*)</h4>
+        <div class="paper-ref">Huang et al., ICRA 2024</div>
+        <p>前沿方向：使用神经网络从历史规划经验中学习采样策略。网络预测最优路径可能经过的区域，指导 RRT* 在该区域集中采样。在相似环境中显著优于传统启发式方法。</p>
+        <div class="features">
+          <span class="feature-badge">深度学习</span><span class="feature-badge">学习采样</span><span class="feature-badge">ICRA 2024</span>
+        </div>
+      </div>
+      <!-- 15 -->
+      <div class="alg-detail-card">
+        <div class="alg-idx">15</div>
+        <h4>Exploration RRT (ERRT)</h4>
+        <div class="paper-ref">LTU-RAI, 2024</div>
+        <p>面向 3D 未知环境 UAV 探索的框架：将 RRT* 与信息增益评估和 NMPC（非线性模型预测控制）结合，在 GPS 拒止的地下环境中实现自主导航与地图构建。已在地下矿山实地测试。</p>
+        <div class="features">
+          <span class="feature-badge">3D探索</span><span class="feature-badge">信息增益</span><span class="feature-badge">NMPC</span><span class="feature-badge">实地测试</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== COMPARISON TABLE ===== -->
+  <section class="section">
+    <div class="section-header">
+      <div class="section-label">// 05 · 性能对比</div>
+      <h2 class="section-title">算法 <span class="highlight">特性对比</span>矩阵</h2>
+    </div>
+    <div class="comp-table-wrap">
+      <table class="comp-table">
+        <thead>
+          <tr>
+            <th>算法</th>
+            <th>渐进最优</th>
+            <th>首解速度</th>
+            <th>收敛速度</th>
+            <th>动力学约束</th>
+            <th>动态障碍</th>
+            <th>3D支持</th>
+            <th>内存效率</th>
+            <th>ROS集成</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="algo-name">经典 RRT*</td>
+            <td class="check">✓</td>
+            <td>中</td>
+            <td>慢</td>
+            <td class="cross">✗</td>
+            <td class="cross">✗</td>
+            <td class="check">✓</td>
+            <td>中</td>
+            <td class="check">✓</td>
+          </tr>
+          <tr>
+            <td class="algo-name">Informed RRT*</td>
+            <td class="check">✓</td>
+            <td>中</td>
+            <td>快</td>
+            <td class="cross">✗</td>
+            <td class="cross">✗</td>
+            <td class="check">✓</td>
+            <td>中</td>
+            <td class="check">✓</td>
+          </tr>
+          <tr>
+            <td class="algo-name">RRT*-Smart</td>
+            <td class="check">✓</td>
+            <td>中</td>
+            <td>很快</td>
+            <td class="cross">✗</td>
+            <td class="cross">✗</td>
+            <td class="check">✓</td>
+            <td>中</td>
+            <td class="check">✓</td>
+          </tr>
+          <tr>
+            <td class="algo-name">RRT*-Connect</td>
+            <td class="check">✓</td>
+            <td>快</td>
+            <td>快</td>
+            <td class="cross">✗</td>
+            <td class="cross">✗</td>
+            <td class="check">✓</td>
+            <td>中</td>
+            <td class="check">✓</td>
+          </tr>
+          <tr>
+            <td class="algo-name">Anytime RRT*</td>
+            <td class="check">✓</td>
+            <td>快</td>
+            <td>—</td>
+            <td class="cross">✗</td>
+            <td class="cross">✗</td>
+            <td class="check">✓</td>
+            <td>中</td>
+            <td class="cross">✗</td>
+          </tr>
+          <tr>
+            <td class="algo-name">Kinodynamic RRT*</td>
+            <td class="check">✓</td>
+            <td>慢</td>
+            <td>慢</td>
+            <td class="check">✓</td>
+            <td class="cross">✗</td>
+            <td class="check">✓</td>
+            <td>低</td>
+            <td class="cross">✗</td>
+          </tr>
+          <tr>
+            <td class="algo-name">RRT*FN</td>
+            <td class="check">✓</td>
+            <td>中</td>
+            <td>中</td>
+            <td class="cross">✗</td>
+            <td class="cross">✗</td>
+            <td class="check">✓</td>
+            <td class="check">高</td>
+            <td class="cross">✗</td>
+          </tr>
+          <tr>
+            <td class="algo-name">RT-RRT*</td>
+            <td class="partial">≈</td>
+            <td>快</td>
+            <td>快</td>
+            <td class="cross">✗</td>
+            <td class="check">✓</td>
+            <td class="check">✓</td>
+            <td>中</td>
+            <td class="check">✓</td>
+          </tr>
+          <tr>
+            <td class="algo-name">BIT*</td>
+            <td class="check">✓</td>
+            <td>快</td>
+            <td>极快</td>
+            <td class="cross">✗</td>
+            <td class="cross">✗</td>
+            <td class="check">✓</td>
+            <td>中</td>
+            <td class="check">✓</td>
+          </tr>
+          <tr>
+            <td class="algo-name">P-RRT*</td>
+            <td class="partial">≈</td>
+            <td>快</td>
+            <td>快</td>
+            <td class="cross">✗</td>
+            <td class="cross">✗</td>
+            <td class="check">✓</td>
+            <td>中</td>
+            <td class="cross">✗</td>
+          </tr>
+          <tr>
+            <td class="algo-name">Dubins-RRT*</td>
+            <td class="partial">≈</td>
+            <td>中</td>
+            <td>慢</td>
+            <td class="check">✓</td>
+            <td class="cross">✗</td>
+            <td class="cross">✗</td>
+            <td>中</td>
+            <td class="cross">✗</td>
+          </tr>
+          <tr>
+            <td class="algo-name">Neural RRT* (2024)</td>
+            <td class="partial">≈</td>
+            <td>快</td>
+            <td>极快</td>
+            <td class="cross">✗</td>
+            <td class="cross">✗</td>
+            <td class="check">✓</td>
+            <td>中</td>
+            <td class="cross">✗</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ===== APPLICATIONS ===== -->
+  <section class="section">
+    <div class="section-header">
+      <div class="section-label">// 06 · 应用领域</div>
+      <h2 class="section-title">RRT* <span class="highlight">实际应用</span>场景</h2>
+    </div>
+    <div class="app-grid">
+      <div class="app-card">
+        <div class="icon">🤖</div>
+        <h4>机械臂规划</h4>
+        <p>高维关节空间运动规划，MoveIt + OMPL 标准方案</p>
+      </div>
+      <div class="app-card">
+        <div class="icon">🚗</div>
+        <h4>自动驾驶</h4>
+        <p>城市道路、自主泊车、DARPA 挑战赛验证技术</p>
+      </div>
+      <div class="app-card">
+        <div class="icon">🛸</div>
+        <h4>无人机导航</h4>
+        <p>3D 环境探索、GPS拒止环境、固定翼航迹规划</p>
+      </div>
+      <div class="app-card">
+        <div class="icon">🏭</div>
+        <h4>工业机器人</h4>
+        <p>焊接/喷涂/装配轨迹生成，避障路径优化</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== RECOMMENDATIONS ===== -->
+  <section class="section">
+    <div class="section-header">
+      <div class="section-label">// 07 · 选型指南</div>
+      <h2 class="section-title">根据需求 <span class="highlight">选择最佳</span>仓库</h2>
+    </div>
+    <div class="comp-table-wrap">
+      <table class="comp-table">
+        <thead>
+          <tr>
+            <th>使用场景</th>
+            <th>推荐仓库</th>
+            <th>理由</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="algo-name">学习 / 研究 RRT*</td>
+            <td>zhm-real/PathPlanning</td>
+            <td>Python 实现，动画丰富，文档完善，8.4k Stars</td>
+          </tr>
+          <tr>
+            <td class="algo-name">C++ 项目集成</td>
+            <td>medalotte/sampling-based-planners</td>
+            <td>干净 C++，kd-tree 加速，编译为共享库</td>
+          </tr>
+          <tr>
+            <td class="algo-name">ROS / 机器人系统</td>
+            <td>ai-winter/ros_motion_planning</td>
+            <td>ROS Planner 插件，即插即用，2.4k Stars</td>
+          </tr>
+          <tr>
+            <td class="algo-name">生产级研究</td>
+            <td>ompl/ompl</td>
+            <td>工业标准，40+ 算法，Python 绑定，SIMD 加速</td>
+          </tr>
+          <tr>
+            <td class="algo-name">高性能 Python</td>
+            <td>erdos-project/rrt_star_planner</td>
+            <td>C++ 核心 + Python 包装，平均 ~6ms</td>
+          </tr>
+          <tr>
+            <td class="algo-name">算法 Benchmark</td>
+            <td>Leo-7GOAT/path-planning-algorithms</td>
+            <td>14 种算法对比，多场景 GIF，统一指标</td>
+          </tr>
+          <tr>
+            <td class="algo-name">前沿 AI + 规划</td>
+            <td>tedhuang96/nirrt_star</td>
+            <td>ICRA 2024，神经网络引导采样</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ===== FOOTER ===== -->
+  <footer class="footer">
+    <div class="footer-grid">
+      <div class="footer-col">
+        <h4>核心仓库</h4>
+        <a href="https://github.com/zhm-real/PathPlanning" target="_blank">PathPlanning</a>
+        <a href="https://github.com/ompl/ompl" target="_blank">OMPL</a>
+        <a href="https://github.com/ai-winter/ros_motion_planning" target="_blank">ros_motion_planning</a>
+        <a href="https://github.com/motion-planning/rrt-algorithms" target="_blank">rrt-algorithms</a>
+      </div>
+      <div class="footer-col">
+        <h4>关键论文</h4>
+        <a href="https://arxiv.org/abs/1105.1186" target="_blank">RRT* — Karaman & Frazzoli, 2011</a>
+        <a href="https://arxiv.org/abs/1405.5848" target="_blank">Informed RRT* — Gammell et al., 2014</a>
+        <a href="https://arxiv.org/abs/2002.04521" target="_blank">Accelerated RRT* — Vlasak et al., 2020</a>
+        <a href="https://arxiv.org/abs/2410.24205" target="_blank">Zonal RL-RRT — Faghfoorian et al., 2024</a>
+      </div>
+      <div class="footer-col">
+        <h4>进阶资源</h4>
+        <a href="https://ompl.kavrakilab.org" target="_blank">OMPL 官方文档</a>
+        <a href="https://moveit.ros.org" target="_blank">MoveIt Motion Planning</a>
+        <a href="https://github.com/LTU-RAI/ExplorationRRT" target="_blank">ExplorationRRT (2024)</a>
+        <a href="https://github.com/tedhuang96/nirrt_star" target="_blank">Neural RRT* (ICRA 2024)</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>RRT* 算法全景图谱 · 基于 GitHub 开源项目综合调研 · 2026 年 6 月</p>
+      <p style="margin-top: 0.3rem; color: rgba(255,255,255,0.15);">RRT* (Rapidly-exploring Random Tree Star) — 渐进最优采样路径规划算法</p>
+    </div>
+  </footer>
+
+</div>
+
+<!-- ============ BACKGROUND CANVAS ============ -->
+<script>
+(function() {
+  const canvas = document.getElementById('bg-canvas');
+  const ctx = canvas.getContext('2d');
+  let particles = [];
+  let connections = [];
+  const PARTICLE_COUNT = 80;
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  // Create particles (like tree nodes)
+  for (let i = 0; i < PARTICLE_COUNT; i++) {
+    particles.push({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      vx: (Math.random() - 0.5) * 0.3,
+      vy: (Math.random() - 0.5) * 0.3,
+      radius: Math.random() * 2 + 0.5,
+      brightness: Math.random() * 0.5 + 0.2
+    });
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Draw grid
+    ctx.strokeStyle = 'rgba(42,48,64,0.12)';
+    ctx.lineWidth = 0.5;
+    const gridSize = 60;
+    for (let x = 0; x < canvas.width; x += gridSize) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, canvas.height);
+      ctx.stroke();
+    }
+    for (let y = 0; y < canvas.height; y += gridSize) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(canvas.width, y);
+      ctx.stroke();
+    }
+
+    // Update & draw particles
+    particles.forEach(p => {
+      p.x += p.vx;
+      p.y += p.vy;
+
+      // Wrap around
+      if (p.x < 0) p.x = canvas.width;
+      if (p.x > canvas.width) p.x = 0;
+      if (p.y < 0) p.y = canvas.height;
+      if (p.y > canvas.height) p.y = 0;
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(0,229,255,${p.brightness})`;
+      ctx.fill();
+    });
+
+    // Draw connections between nearby particles
+    const maxDist = 150;
+    particles.forEach((p1, i) => {
+      particles.slice(i + 1).forEach(p2 => {
+        const dx = p1.x - p2.x;
+        const dy = p1.y - p2.y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < maxDist) {
+          const alpha = (1 - dist / maxDist) * 0.08;
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.strokeStyle = `rgba(0,229,255,${alpha})`;
+          ctx.lineWidth = 0.5;
+          ctx.stroke();
+        }
+      });
+    });
+  }
+
+  function animate() {
+    draw();
+    requestAnimationFrame(animate);
+  }
+  animate();
+})();
+</script>
+
+<!-- Scroll-triggered animations -->
+<script>
+(function() {
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.style.opacity = '1';
+        entry.target.style.transform = 'translateY(0)';
+      }
+    });
+  }, { threshold: 0.1 });
+
+  document.querySelectorAll('.intro-card, .repo-card, .alg-detail-card, .app-card, .branch-group, .branch-item, .comp-table-wrap, .quote-block').forEach(el => {
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(20px)';
+    el.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
+    observer.observe(el);
+  });
+
+  // Stagger repo cards
+  document.querySelectorAll('.repo-card').forEach((card, i) => {
+    card.style.transitionDelay = `${i * 0.03}s`;
+  });
+})();
+</script>
+
+</body>
+</html>
