@@ -1,0 +1,1502 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>机械臂动作规划管理：原子动作定义与动作树构建方法</title>
+<style>
+  /* ============================================================
+     Editorial / Scholarly Paper — 机械臂动作规划管理
+     ============================================================ */
+
+  /* ---- Fonts ---- */
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+  /* ---- CSS Variables ---- */
+  :root {
+    --bg: #faf8f5;
+    --paper: #fefdfb;
+    --text: #1a1a1a;
+    --text-secondary: #4a4a4a;
+    --text-muted: #7a7a7a;
+    --accent: #8b1a1a;
+    --accent-light: #c0392b;
+    --border: #d5cfc7;
+    --border-light: #e8e3db;
+    --code-bg: #f3f0eb;
+    --code-text: #2d2d2d;
+    --tag-bg: #f0ebe3;
+    --tag-text: #8b1a1a;
+    --highlight: #fdf2e0;
+    --highlight-border: #d4a843;
+    --table-stripe: #faf7f2;
+    --table-header: #f0ebe3;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06);
+    --toc-bg: #f7f4ef;
+  }
+
+  /* ---- Reset ---- */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; font-size: 17px; }
+  body {
+    font-family: 'Noto Serif SC', 'Noto Sans SC', 'STSong', 'SimSun', 'Songti SC', serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.85;
+    -webkit-font-smoothing: antialiased;
+    background-image:
+      linear-gradient(to right, rgba(0,0,0,0.015) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(0,0,0,0.015) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+
+  /* ---- Page Container ---- */
+  .paper {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 60px 70px;
+    background: var(--paper);
+    box-shadow: 0 0 0 1px var(--border-light), 0 4px 24px rgba(0,0,0,0.08);
+    min-height: 100vh;
+  }
+
+  /* ---- Toolbar ---- */
+  .toolbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+    background: rgba(254, 253, 251, 0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 28px;
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    font-family: 'Noto Sans SC', sans-serif;
+  }
+  .toolbar button {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 16px; border-radius: 4px; border: 1px solid var(--border);
+    background: var(--paper); color: var(--text-secondary); cursor: pointer;
+    font-size: 0.82rem; font-family: inherit; transition: all 0.15s;
+  }
+  .toolbar button:hover { background: var(--highlight); border-color: var(--highlight-border); }
+  .toolbar .badge {
+    font-size: 0.75rem; color: var(--text-muted); margin-left: auto;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* ---- Cover / Title ---- */
+  .cover {
+    text-align: center; padding: 80px 0 60px;
+    border-bottom: 3px double var(--accent); margin-bottom: 50px;
+    position: relative;
+  }
+  .cover::after {
+    content: ""; position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%);
+    width: 60px; height: 3px; background: var(--accent);
+  }
+  .cover .label {
+    font-family: 'Noto Sans SC', sans-serif;
+    font-size: 0.78rem; letter-spacing: 0.15em; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 24px; font-weight: 500;
+  }
+  .cover h1 {
+    font-size: 2.2rem; font-weight: 900; line-height: 1.35;
+    color: var(--text); margin-bottom: 16px; letter-spacing: 0.02em;
+  }
+  .cover .subtitle {
+    font-size: 1.05rem; color: var(--text-secondary); font-weight: 400;
+    max-width: 600px; margin: 0 auto 32px; line-height: 1.6;
+    font-family: 'Noto Sans SC', sans-serif;
+  }
+  .cover .meta {
+    font-size: 0.82rem; color: var(--text-muted);
+    font-family: 'Noto Sans SC', sans-serif;
+    display: flex; justify-content: center; gap: 28px; flex-wrap: wrap;
+  }
+  .cover .meta span { display: inline-flex; align-items: center; gap: 6px; }
+
+  /* ---- Abstract ---- */
+  .abstract {
+    background: var(--toc-bg);
+    border-left: 4px solid var(--accent);
+    padding: 24px 28px; margin-bottom: 44px; border-radius: 0 4px 4px 0;
+    font-size: 0.92rem;
+  }
+  .abstract h2 {
+    font-size: 0.95rem; font-weight: 700; margin-bottom: 10px;
+    color: var(--accent); font-family: 'Noto Sans SC', sans-serif;
+    letter-spacing: 0.06em; text-transform: uppercase;
+  }
+  .abstract .keywords {
+    margin-top: 14px; font-size: 0.82rem; color: var(--text-muted);
+    font-family: 'Noto Sans SC', sans-serif;
+  }
+  .abstract .keywords strong { color: var(--text-secondary); }
+
+  /* ---- TOC ---- */
+  .toc {
+    background: var(--toc-bg); border-radius: 6px; padding: 28px 32px;
+    margin-bottom: 48px; font-family: 'Noto Sans SC', sans-serif;
+  }
+  .toc h2 {
+    font-size: 0.95rem; font-weight: 700; margin-bottom: 16px;
+    color: var(--accent); letter-spacing: 0.06em; text-transform: uppercase;
+  }
+  .toc ul { list-style: none; }
+  .toc > ul > li { margin-bottom: 6px; }
+  .toc > ul > li > a {
+    color: var(--text); text-decoration: none; font-weight: 500;
+    font-size: 0.9rem; padding: 3px 0; display: inline-block;
+    transition: color 0.15s;
+  }
+  .toc > ul > li > a:hover { color: var(--accent); }
+  .toc ul ul { padding-left: 22px; margin-top: 2px; }
+  .toc ul ul li { margin-bottom: 2px; }
+  .toc ul ul a {
+    color: var(--text-muted); text-decoration: none; font-size: 0.84rem;
+    transition: color 0.15s;
+  }
+  .toc ul ul a:hover { color: var(--accent); }
+
+  /* ---- Section Headings ---- */
+  h2.section-title {
+    font-size: 1.5rem; font-weight: 900; margin: 52px 0 20px;
+    padding-bottom: 10px; border-bottom: 1px solid var(--border);
+    color: var(--text); letter-spacing: 0.02em;
+    display: flex; align-items: center; gap: 12px;
+  }
+  h2.section-title .num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 36px; height: 36px; border-radius: 50%;
+    background: var(--accent); color: #fff; font-size: 0.9rem;
+    font-family: 'JetBrains Mono', monospace; flex-shrink: 0;
+  }
+  h3 {
+    font-size: 1.15rem; font-weight: 700; margin: 32px 0 14px;
+    color: var(--text); font-family: 'Noto Sans SC', sans-serif;
+  }
+  h4 {
+    font-size: 1rem; font-weight: 600; margin: 24px 0 10px;
+    color: var(--text-secondary); font-family: 'Noto Sans SC', sans-serif;
+  }
+
+  /* ---- Body Text ---- */
+  p { margin-bottom: 14px; text-align: justify; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  /* ---- Highlight Box ---- */
+  .highlight-box {
+    background: var(--highlight); border-left: 3px solid var(--highlight-border);
+    padding: 16px 22px; margin: 20px 0; border-radius: 0 4px 4px 0;
+    font-size: 0.9rem;
+  }
+  .highlight-box .box-title {
+    font-weight: 700; color: #8b6914; margin-bottom: 6px;
+    font-family: 'Noto Sans SC', sans-serif; font-size: 0.85rem;
+  }
+
+  /* ---- Definition Box ---- */
+  .def-box {
+    background: #f9f6f0; border: 1px solid var(--border);
+    padding: 20px 24px; margin: 20px 0; border-radius: 6px;
+  }
+  .def-box .def-term {
+    font-weight: 700; color: var(--accent); font-size: 1rem;
+    margin-bottom: 8px; font-family: 'Noto Sans SC', sans-serif;
+  }
+  .def-box .def-en {
+    font-size: 0.8rem; color: var(--text-muted); font-weight: 400;
+    font-style: italic;
+  }
+
+  /* ---- Tables ---- */
+  table {
+    width: 100%; border-collapse: collapse; margin: 20px 0;
+    font-size: 0.85rem; font-family: 'Noto Sans SC', sans-serif;
+  }
+  th, td {
+    padding: 10px 14px; text-align: left; border: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    background: var(--table-header); font-weight: 600;
+    color: var(--text-secondary); font-size: 0.8rem;
+    letter-spacing: 0.03em; text-transform: uppercase;
+  }
+  tr:nth-child(even) td { background: var(--table-stripe); }
+
+  /* ---- Code ---- */
+  pre {
+    background: var(--code-bg); color: var(--code-text); border-radius: 6px;
+    padding: 18px 22px; overflow-x: auto; font-size: 0.78rem;
+    font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace;
+    line-height: 1.6; margin: 16px 0; border: 1px solid var(--border-light);
+  }
+  code {
+    font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace;
+    font-size: 0.82rem; background: var(--code-bg); padding: 1px 5px;
+    border-radius: 3px; border: 1px solid var(--border-light);
+  }
+  pre code { background: transparent; padding: 0; border: none; }
+
+  /* Syntax Highlighting */
+  .kw { color: #8b1a1a; font-weight: 600; }
+  .cm { color: #8a8a8a; font-style: italic; }
+  .fn { color: #2563a0; }
+  .str { color: #2d6a4f; }
+  .num { color: #b45309; }
+  .var { color: #5b21b6; }
+  .type { color: #0d7c7c; }
+  .op { color: #9a3b3b; }
+
+  /* ---- Flow Diagram ---- */
+  .flow {
+    background: #faf9f6; border: 1px solid var(--border-light);
+    border-radius: 6px; padding: 16px 20px; margin: 16px 0;
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-size: 0.78rem; line-height: 1.5;
+    overflow-x: auto; white-space: pre; color: var(--text-secondary);
+  }
+
+  /* ---- Tags ---- */
+  .tag {
+    display: inline-block; padding: 2px 10px; border-radius: 3px;
+    font-size: 0.72rem; font-weight: 500; font-family: 'Noto Sans SC', sans-serif;
+  }
+  .tag-action { background: #fce4e4; color: #8b1a1a; }
+  .tag-plan { background: #e4ecfa; color: #1a3d8b; }
+  .tag-ctrl { background: #e4f7e8; color: #1a6b2d; }
+  .tag-detect { background: #fef3d6; color: #8b6914; }
+
+  /* ---- Cards ---- */
+  .card-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 20px 0; }
+  .card {
+    background: var(--paper); border: 1px solid var(--border); border-radius: 6px;
+    padding: 20px 24px; transition: box-shadow 0.2s;
+  }
+  .card:hover { box-shadow: var(--shadow); }
+  .card h4 { margin: 0 0 10px; font-size: 0.95rem; }
+  .card p { font-size: 0.85rem; margin-bottom: 8px; }
+
+  /* ---- Architecture Diagram ---- */
+  .arch-diagram {
+    background: var(--toc-bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 28px 32px; margin: 24px 0;
+    text-align: center; font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem; line-height: 1.5; overflow-x: auto;
+  }
+
+  /* ---- Timeline ---- */
+  .timeline { position: relative; padding-left: 32px; margin: 24px 0; }
+  .timeline::before {
+    content: ''; position: absolute; left: 10px; top: 4px; bottom: 4px;
+    width: 2px; background: var(--border); border-radius: 1px;
+  }
+  .timeline-item { position: relative; margin-bottom: 24px; }
+  .timeline-item::before {
+    content: ''; position: absolute; left: -22px; top: 8px;
+    width: 12px; height: 12px; border-radius: 50%;
+    background: var(--accent); border: 2px solid var(--paper);
+    box-shadow: 0 0 0 2px var(--accent);
+  }
+
+  /* ---- References ---- */
+  .ref-list { font-size: 0.84rem; }
+  .ref-list li { margin-bottom: 8px; }
+  .ref-list .ref-id { font-weight: 600; color: var(--accent); margin-right: 8px; }
+
+  /* ---- Footer ---- */
+  footer {
+    text-align: center; padding: 48px 0 24px; font-size: 0.8rem;
+    color: var(--text-muted); border-top: 1px solid var(--border);
+    margin-top: 48px; font-family: 'Noto Sans SC', sans-serif;
+  }
+
+  /* ---- Print ---- */
+  @media print {
+    body { background: #fff; font-size: 11pt; }
+    .paper { max-width: 100%; padding: 0; box-shadow: none; }
+    .toolbar { display: none !important; }
+    .page-break { page-break-before: always; }
+    h2.section-title { page-break-after: avoid; }
+    pre, .flow { font-size: 8pt; white-space: pre-wrap; word-break: break-all; }
+    @page { margin: 1.5cm 1.8cm; }
+  }
+
+  @media (max-width: 768px) {
+    .paper { padding: 32px 24px; }
+    .cover h1 { font-size: 1.5rem; }
+    .card-grid { grid-template-columns: 1fr; }
+    .cover .meta { flex-direction: column; gap: 8px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═════════════════════════════ TOOLBAR ═════════════════════════════ -->
+<div class="toolbar">
+  <button onclick="window.print()">🖨️ 导出 PDF</button>
+  <button onclick="document.querySelector('.toc').scrollIntoView({behavior:'smooth'})">📑 目录</button>
+  <span class="badge">学术论文格式 · 2026</span>
+</div>
+
+<div class="paper">
+
+<!-- ═════════════════════════════ COVER ═════════════════════════════ -->
+<div class="cover">
+  <div class="label">Technical Report · Motion Planning</div>
+  <h1>机械臂动作规划管理：<br>原子动作定义与动作树构建方法</h1>
+  <div class="subtitle">
+    面向复杂操作任务的层次化动作管理体系——从原子动作抽象到动作树执行引擎的完整设计与实现
+  </div>
+  <div class="meta">
+    <span>📅 2026 年 6 月</span>
+    <span>📋 版本 1.0</span>
+    <span>🤖 ROS 2 Humble + MoveIt 2</span>
+  </div>
+</div>
+
+<!-- ═════════════════════════════ ABSTRACT ═════════════════════════════ -->
+<div class="abstract">
+  <h2>摘 要</h2>
+  <p>
+    针对机械臂在复杂操作任务（如拆包、分拣、装配）中面临的动作编排复杂度高、复用性差、异常处理困难等核心问题，
+    本文提出了一套<strong>层次化动作规划管理框架</strong>。该框架将机械臂操作任务分解为<strong>原子动作（Atomic Action）</strong>和
+    <strong>动作树（Action Tree）</strong>两个抽象层次：原子动作层定义了不可再分的最小操作单元（感知、规划、抓取、移动、释放等），
+    并对其输入/输出接口、参数空间、失败模式进行标准化建模；动作树层则通过状态机与行为树相结合的方式，
+    将原子动作组合为完整的任务执行图，支持顺序执行、条件分支、并行调度和异常恢复。
+    本文以机械臂拆包（De-bagging）任务为案例，详细阐述了从原子动作定义到动作树构建的完整方法论，
+    并给出了基于 ROS 2 和 MoveIt 2 的系统实现方案。
+  </p>
+  <div class="keywords">
+    <strong>关键词：</strong>机械臂动作规划；原子动作；动作树；行为树；状态机；任务分解；ROS 2；MoveIt 2
+  </div>
+</div>
+
+<!-- ═════════════════════════════ TOC ═════════════════════════════ -->
+<div class="toc">
+  <h2>目 录</h2>
+  <ul>
+    <li><a href="#sec1">1. 引言</a></li>
+    <li><a href="#sec2">2. 原子动作管理体系</a>
+      <ul>
+        <li><a href="#sec2-1">2.1 原子动作的概念与定义</a></li>
+        <li><a href="#sec2-2">2.2 原子动作分类体系</a></li>
+        <li><a href="#sec2-3">2.3 原子动作接口规范</a></li>
+        <li><a href="#sec2-4">2.4 原子动作参数空间</a></li>
+        <li><a href="#sec2-5">2.5 原子动作的失败模式与恢复策略</a></li>
+      </ul>
+    </li>
+    <li><a href="#sec3">3. 动作树构建方法</a>
+      <ul>
+        <li><a href="#sec3-1">3.1 动作树的概念与设计原则</a></li>
+        <li><a href="#sec3-2">3.2 状态机模型</a></li>
+        <li><a href="#sec3-3">3.3 行为树模型</a></li>
+        <li><a href="#sec3-4">3.4 动作树执行引擎</a></li>
+      </ul>
+    </li>
+    <li><a href="#sec4">4. 动作规划与运动控制集成</a>
+      <ul>
+        <li><a href="#sec4-1">4.1 运动规划模块集成</a></li>
+        <li><a href="#sec4-2">4.2 控制模式选择与切换</a></li>
+        <li><a href="#sec4-3">4.3 实时调度与超时管理</a></li>
+      </ul>
+    </li>
+    <li><a href="#sec5">5. 案例研究：拆包任务全流程</a>
+      <ul>
+        <li><a href="#sec5-1">5.1 任务原子动作分解</a></li>
+        <li><a href="#sec5-2">5.2 动作树构建</a></li>
+        <li><a href="#sec5-3">5.3 算法实现与路线选择</a></li>
+      </ul>
+    </li>
+    <li><a href="#sec6">6. 系统实现与验证</a>
+      <ul>
+        <li><a href="#sec6-1">6.1 开发阶段规划</a></li>
+        <li><a href="#sec6-2">6.2 失败模式分析与对策</a></li>
+      </ul>
+    </li>
+    <li><a href="#sec7">7. 结论与展望</a></li>
+    <li><a href="#refs">参考文献</a></li>
+  </ul>
+</div>
+
+<!-- ═════════════════════════════ SECTION 1 ═════════════════════════════ -->
+<h2 class="section-title" id="sec1"><span class="num">1</span> 引言</h2>
+
+<p>
+机械臂在复杂操作任务中的动作编排是一个具有挑战性的工程问题。与简单的"点到点"运动不同，
+复杂操作任务（如拆包、装配、分拣）通常涉及<strong>感知—规划—执行—验证</strong>的多阶段闭环，
+每个阶段又包含多个子步骤，且步骤之间存在复杂的依赖关系和异常处理路径。
+</p>
+
+<p>
+传统的做法是将所有逻辑硬编码在一个庞大的控制脚本中，这种方式存在三个根本性缺陷：
+</p>
+
+<ol>
+  <li><strong>复用性差：</strong>每个新任务都需要从头编写完整的控制逻辑，即使许多子操作（如"移动到某位置"、"抓取物体"）在语义上是相同的。</li>
+  <li><strong>可维护性低：</strong>当流程变得复杂时，嵌套的条件判断和异常处理使代码变成"意大利面条逻辑"，修改一个步骤可能影响全局。</li>
+  <li><strong>缺乏形式化验证：</strong>没有明确的动作模型，无法在任务执行前进行静态分析（如死锁检测、超时分析）。</li>
+</ol>
+
+<p>
+为解决上述问题，本文提出一种<strong>层次化动作规划管理框架</strong>，其核心思想是将
+操作任务分解为两个抽象层次：
+</p>
+
+<div class="arch-diagram">
+╔══════════════════════════════════════════════════════════════════╗
+║              层次化动作规划管理框架                               ║
+╠══════════════════════════════════════════════════════════════════╣
+║                                                                  ║
+║   ┌─────────────────────────────────────────────────────┐        ║
+║   │              动作树层 (Action Tree)                  │        ║
+║   │   · 任务级编排  · 状态机/行为树  · 条件分支          │        ║
+║   │   · 异常恢复策略  · 并行调度  · 超时管理             │        ║
+║   └──────────────────────┬──────────────────────────────┘        ║
+║                          │ 组合/调用                             ║
+║   ┌──────────────────────┴──────────────────────────────┐        ║
+║   │              原子动作层 (Atomic Actions)             │        ║
+║   │   · 感知动作  · 规划动作  · 执行动作  · 验证动作     │        ║
+║   │   · 标准化接口  · 参数空间  · 失败模式                │        ║
+║   └──────────────────────┬──────────────────────────────┘        ║
+║                          │ 驱动                                  ║
+║   ┌──────────────────────┴──────────────────────────────┐        ║
+║   │              硬件抽象层 (Hardware Abstraction)       │        ║
+║   │   · 机械臂驱动  · 传感器接口  · 末端执行器控制       │        ║
+║   └─────────────────────────────────────────────────────┘        ║
+║                                                                  ║
+╚══════════════════════════════════════════════════════════════════╝
+</div>
+
+<p>
+<strong>原子动作层</strong>定义了不可再分的最小操作单元，每个原子动作具有明确的输入、输出、参数空间和失败模式。
+<strong>动作树层</strong>则通过状态机和行为树将原子动作组合为完整的任务执行图，负责管理动作之间的转换逻辑、
+异常处理路径和超时监控。这种分层设计使得原子动作可以在不同任务间复用，而动作树则为每个具体任务
+提供定制化的编排逻辑。
+</p>
+
+<!-- ═════════════════════════════ SECTION 2 ═════════════════════════════ -->
+<h2 class="section-title" id="sec2"><span class="num">2</span> 原子动作管理体系</h2>
+
+<h3 id="sec2-1">2.1 原子动作的概念与定义</h3>
+
+<div class="def-box">
+  <div class="def-term">原子动作 <span class="def-en">(Atomic Action)</span></div>
+  <p>
+    <strong>原子动作</strong>是指在机械臂操作任务中不可再分的最小执行单元。一个原子动作具有明确的
+    功能边界、标准化的输入/输出接口、可配置的参数空间，以及预定义的失败模式与恢复策略。
+    原子动作是动作树的叶子节点，所有复杂任务均由原子动作组合而成。
+  </p>
+</div>
+
+<p>
+原子动作的"原子性"体现在以下三个维度：
+</p>
+
+<ul>
+  <li><strong>功能原子性：</strong>一个原子动作只完成一个明确的操作（如"检测物体"、"规划路径"、"执行抓取"），不与其他操作耦合。</li>
+  <li><strong>接口原子性：</strong>原子动作的输入和输出是完整的、自包含的数据结构，不依赖外部全局状态。</li>
+  <li><strong>执行原子性：</strong>原子动作要么完全成功（返回成功状态 + 输出数据），要么明确失败（返回失败状态 + 错误码），不存在中间状态。</li>
+</ul>
+
+<h3 id="sec2-2">2.2 原子动作分类体系</h3>
+
+<p>
+根据机械臂操作任务的功能域，我们将原子动作分为<strong>四大类</strong>：
+</p>
+
+<table>
+  <tr><th>类别</th><th>标识</th><th>职责</th><th>典型实例</th></tr>
+  <tr>
+    <td><strong>感知动作</strong></td>
+    <td><span class="tag tag-detect">PERCEPTION</span></td>
+    <td>从传感器获取环境信息，提取结构化数据</td>
+    <td>目标检测、实例分割、点云提取、抓取点计算</td>
+  </tr>
+  <tr>
+    <td><strong>规划动作</strong></td>
+    <td><span class="tag tag-plan">PLANNING</span></td>
+    <td>根据目标和约束生成运动轨迹</td>
+    <td>运动规划、路径优化、避障规划、笛卡尔轨迹生成</td>
+  </tr>
+  <tr>
+    <td><strong>执行动作</strong></td>
+    <td><span class="tag tag-action">EXECUTION</span></td>
+    <td>驱动机械臂完成物理操作</td>
+    <td>抓取、释放、移动、撕裂、抖动、放置</td>
+  </tr>
+  <tr>
+    <td><strong>验证动作</strong></td>
+    <td><span class="tag tag-ctrl">VERIFICATION</span></td>
+    <td>确认操作的执行结果是否符合预期</td>
+    <td>抓取确认、放置确认、碰撞检测、状态校验</td>
+  </tr>
+</table>
+
+<p>
+以机械臂拆包任务为例，我们将完整流程分解为<strong>9 个原子动作（T1–T9）</strong>，每个原子动作属于上述分类之一：
+</p>
+
+<table>
+  <tr><th>ID</th><th>原子动作名称</th><th>类别</th><th>输入</th><th>输出</th><th>预估耗时</th></tr>
+  <tr>
+    <td><strong>T1</strong></td>
+    <td>框内物料检测</td>
+    <td><span class="tag tag-detect">感知</span></td>
+    <td>RGB-D 图像（sensor_msgs/Image + PointCloud2）</td>
+    <td>物料位置 (x,y,z)、塑料袋关键点、实例掩码</td>
+    <td>0.5–1.5 s</td>
+  </tr>
+  <tr>
+    <td><strong>T2</strong></td>
+    <td>塑料袋抓取点选取</td>
+    <td><span class="tag tag-detect">感知</span></td>
+    <td>T1 输出的点云 + 塑料袋掩码</td>
+    <td>最优抓取点坐标 + 姿态四元数 + 质量评分</td>
+    <td>0.2–0.5 s</td>
+  </tr>
+  <tr>
+    <td><strong>T3</strong></td>
+    <td>机械臂运动规划</td>
+    <td><span class="tag tag-plan">规划</span></td>
+    <td>起点（当前关节角）+ 终点（T2 抓取点位姿）</td>
+    <td>无碰撞轨迹（JointTrajectory）或规划失败</td>
+    <td>0.5–2.0 s</td>
+  </tr>
+  <tr>
+    <td><strong>T4</strong></td>
+    <td>抓取塑料袋</td>
+    <td><span class="tag tag-action">执行</span></td>
+    <td>T3 轨迹 + 吸盘控制指令</td>
+    <td>抓取成功/失败标志（真空压力传感器读数）</td>
+    <td>3.0–5.0 s</td>
+  </tr>
+  <tr>
+    <td><strong>T5</strong></td>
+    <td>移出物料框</td>
+    <td><span class="tag tag-action">执行</span></td>
+    <td>已抓取的塑料袋</td>
+    <td>塑料袋悬空于物料框上方（安全高度 ≥ 15 cm）</td>
+    <td>2.0–3.0 s</td>
+  </tr>
+  <tr>
+    <td><strong>T6</strong></td>
+    <td>拆/破塑料袋</td>
+    <td><span class="tag tag-action">执行</span></td>
+    <td>悬空的完整塑料袋</td>
+    <td>塑料袋开口（足以让物料掉出）</td>
+    <td>3.0–8.0 s</td>
+  </tr>
+  <tr>
+    <td><strong>T7</strong></td>
+    <td>取出内部物料</td>
+    <td><span class="tag tag-action">执行</span></td>
+    <td>开口塑料袋 + 袋内物料</td>
+    <td>物料与塑料袋分离</td>
+    <td>2.0–5.0 s</td>
+  </tr>
+  <tr>
+    <td><strong>T8</strong></td>
+    <td>放置物料</td>
+    <td><span class="tag tag-action">执行</span></td>
+    <td>已分离的物料</td>
+    <td>物料放置于指定区域（确认放置完成）</td>
+    <td>2.0–3.0 s</td>
+  </tr>
+  <tr>
+    <td><strong>T9</strong></td>
+    <td>丢弃塑料袋</td>
+    <td><span class="tag tag-action">执行</span></td>
+    <td>空塑料袋</td>
+    <td>塑料袋放入垃圾回收区</td>
+    <td>1.0–2.0 s</td>
+  </tr>
+</table>
+
+<h3 id="sec2-3">2.3 原子动作接口规范</h3>
+
+<p>
+每个原子动作遵循统一的接口规范，以保证不同动作之间的可组合性。接口定义了三个核心部分：
+<strong>输入消息</strong>、<strong>输出消息</strong>和<strong>执行状态</strong>。
+</p>
+
+<div class="highlight-box">
+  <div class="box-title">📐 原子动作接口标准</div>
+  <table>
+    <tr><th>接口元素</th><th>类型</th><th>说明</th></tr>
+    <tr>
+      <td><code>action_id</code></td>
+      <td>string</td>
+      <td>全局唯一的动作实例标识符</td>
+    </tr>
+    <tr>
+      <td><code>action_type</code></td>
+      <td>enum</td>
+      <td>动作类型（PERCEPTION | PLANNING | EXECUTION | VERIFICATION）</td>
+    </tr>
+    <tr>
+      <td><code>input</code></td>
+      <td>ROS 2 Message</td>
+      <td>动作所需的输入数据（类型由具体动作定义）</td>
+    </tr>
+    <tr>
+      <td><code>output</code></td>
+      <td>ROS 2 Message</td>
+      <td>动作产生的输出数据（类型由具体动作定义）</td>
+    </tr>
+    <tr>
+      <td><code>status</code></td>
+      <td>enum</td>
+      <td>执行状态：IDLE → RUNNING → SUCCESS / FAILURE / TIMEOUT</td>
+    </tr>
+    <tr>
+      <td><code>error_code</code></td>
+      <td>int32</td>
+      <td>失败时的错误码（0 = 无错误）</td>
+    </tr>
+    <tr>
+      <td><code>duration</code></td>
+      <td>float64</td>
+      <td>实际执行耗时（秒），用于性能分析</td>
+    </tr>
+  </table>
+</div>
+
+<p>
+在 ROS 2 中，原子动作的接口通过自定义消息类型（<code>.msg</code> 和 <code>.action</code> 文件）实现。
+以下为两个关键数据结构的定义示例：
+</p>
+
+<pre><code><span class="cm"># DetectionResult.msg — 感知类原子动作的输出消息</span>
+<span class="type">std_msgs</span>/<span class="type">Header</span> <span class="var">header</span>           <span class="cm"># 时间戳 + frame_id (相机坐标系)</span>
+<span class="type">Detection</span>[] <span class="var">detections</span>             <span class="cm"># 检测到的目标列表</span>
+
+<span class="cm"># 单个检测结果</span>
+<span class="type">string</span> <span class="var">class_name</span>                   <span class="cm"># "plastic_bag" / "material_box" / "object"</span>
+<span class="type">float32</span> <span class="var">confidence</span>                  <span class="cm"># 置信度 [0, 1]</span>
+<span class="type">int32</span>[] <span class="var">bbox</span>                        <span class="cm"># [x_min, y_min, x_max, y_max] 像素坐标</span>
+<span class="type">geometry_msgs</span>/<span class="type">Polygon</span> <span class="var">contour</span>      <span class="cm"># 掩码轮廓</span>
+<span class="type">geometry_msgs</span>/<span class="type">Point</span> <span class="var">centroid_3d</span>   <span class="cm"># 目标中心三维坐标</span></code></pre>
+
+<pre><code><span class="cm"># GraspPose.msg — 抓取点选取动作的输出消息</span>
+<span class="type">geometry_msgs</span>/<span class="type">PoseStamped</span> <span class="var">pose</span>   <span class="cm"># 抓取位姿 (base_link坐标系)</span>
+<span class="type">float32</span> <span class="var">quality</span>                      <span class="cm"># 抓取质量评分 [0, 1]</span>
+<span class="type">float32</span> <span class="var">width</span>                        <span class="cm"># 推荐吸盘宽度/夹爪开度 (米)</span>
+<span class="type">string</span> <span class="var">grasp_type</span>                     <span class="cm"># "suction" (吸盘) 或 "parallel_jaw" (夹爪)</span></code></pre>
+
+<h3 id="sec2-4">2.4 原子动作参数空间</h3>
+
+<p>
+每个原子动作都包含一组可配置的<strong>超参数</strong>，这些参数控制动作的执行行为。
+参数空间的设计原则是：<strong>将不确定性封装在参数中，通过参数调整适应不同场景</strong>。
+</p>
+
+<table>
+  <tr><th>参数类别</th><th>示例参数</th><th>作用</th><th>典型值</th></tr>
+  <tr>
+    <td><strong>时间参数</strong></td>
+    <td><code>timeout</code>, <code>approach_duration</code></td>
+    <td>控制动作的超时和节奏</td>
+    <td>timeout = 3.0–15.0 s</td>
+  </tr>
+  <tr>
+    <td><strong>空间参数</strong></td>
+    <td><code>lift_height</code>, <code>approach_offset</code>, <code>safe_margin</code></td>
+    <td>控制运动轨迹的几何约束</td>
+    <td>lift_height = 0.15 m, offset = 0.05 m</td>
+  </tr>
+  <tr>
+    <td><strong>力学参数</strong></td>
+    <td><code>grasp_force</code>, <code>vacuum_threshold</code>, <code>tear_force</code></td>
+    <td>控制力控/阻抗控制的目标值</td>
+    <td>vacuum_threshold = -60 kPa, tear_force = 15 N</td>
+  </tr>
+  <tr>
+    <td><strong>重试参数</strong></td>
+    <td><code>max_retries</code>, <code>retry_backoff</code></td>
+    <td>控制失败后的重试行为</td>
+    <td>max_retries = 3</td>
+  </tr>
+  <tr>
+    <td><strong>求解器参数</strong></td>
+    <td><code>ik_solver</code>, <code>planning_time</code>, <code>planner_algorithm</code></td>
+    <td>控制运动规划的行为</td>
+    <td>ik_solver = "TracIK", planning_time = 10 s</td>
+  </tr>
+</table>
+
+<h3 id="sec2-5">2.5 原子动作的失败模式与恢复策略</h3>
+
+<p>
+原子动作的一个关键设计原则是<strong>每个动作必须预定义其可能的失败模式及对应的恢复策略</strong>。
+这意味着动作的开发者不仅需要实现"正常路径"，还需要显式地处理所有已知的异常路径。
+</p>
+
+<table>
+  <tr><th>原子动作</th><th>失败模式</th><th>恢复策略</th><th>降级路径</th></tr>
+  <tr>
+    <td><strong>T1 检测</strong></td>
+    <td>未检测到目标</td>
+    <td>① 调整补光灯亮度 ② 旋转物料框 ③ 重试 3 次</td>
+    <td>报警提示人工检查</td>
+  </tr>
+  <tr>
+    <td><strong>T2 选点</strong></td>
+    <td>无有效抓取点（点云缺失/塑料袋严重变形）</td>
+    <td>① 尝试备用抓取点（掩码中心点）② 旋转物料框重试</td>
+    <td>使用掩码中心点作为抓取点</td>
+  </tr>
+  <tr>
+    <td><strong>T3 规划</strong></td>
+    <td>IK 无解 / 碰撞无法避免</td>
+    <td>① 换 IK 求解器（KDL → TracIK）② 添加中间过渡点 ③ 调整目标姿态偏移 5–10°</td>
+    <td>重试 3 次后报警</td>
+  </tr>
+  <tr>
+    <td><strong>T4 抓取</strong></td>
+    <td>真空度未达标 / 吸盘未贴合</td>
+    <td>① 延长吸附时间 ② 调整接近位姿偏移 2–3 mm ③ 旋转 5° 重试</td>
+    <td>3 次失败后报警</td>
+  </tr>
+  <tr>
+    <td><strong>T5 移出</strong></td>
+    <td>运动中检测到碰撞</td>
+    <td>① 立即停止 ② 沿原路返回 ③ 重新规划避障路径</td>
+    <td>安全停止 + 人工介入</td>
+  </tr>
+  <tr>
+    <td><strong>T6 拆袋</strong></td>
+    <td>撕裂失败（材料太韧）</td>
+    <td>① 调整撕裂方向和力度 ② 切换方法（撕裂 → 切割）</td>
+    <td>记录塑料袋类型用于后续优化</td>
+  </tr>
+  <tr>
+    <td><strong>T7 取料</strong></td>
+    <td>物料掉落</td>
+    <td>① 记录掉落位置 ② 如仍在工作台则用夹爪重新捡取</td>
+    <td>掉落地面则报警 + 人工处理</td>
+  </tr>
+  <tr>
+    <td><strong>T8 放置</strong></td>
+    <td>放置位置偏差</td>
+    <td>① 视觉确认放置后位置 ② 偏差超过阈值则调整重放</td>
+    <td>—</td>
+  </tr>
+  <tr>
+    <td><strong>T9 丢弃</strong></td>
+    <td>吸盘释放失败</td>
+    <td>① 启动吹气 ② 仍失败则抖动释放</td>
+    <td>移动到垃圾区上方抖动释放</td>
+  </tr>
+</table>
+
+<div class="highlight-box">
+  <div class="box-title">🔑 关键设计原则</div>
+  <p>
+    <strong>失败处理不能是"报警并停止"。</strong>在真实产线中，"报警停机"意味着每次失败都需要人工介入，
+    系统吞吐量将急剧下降。更合理的设计是<strong>"失败 → 重试 → 降级 → 报警"</strong>的四级递进策略，
+    让系统尽可能自恢复，只有在所有恢复手段都耗尽时才请求人工介入。
+  </p>
+</div>
+
+<!-- ═════════════════════════════ SECTION 3 ═════════════════════════════ -->
+<h2 class="section-title" id="sec3"><span class="num">3</span> 动作树构建方法</h2>
+
+<h3 id="sec3-1">3.1 动作树的概念与设计原则</h3>
+
+<div class="def-box">
+  <div class="def-term">动作树 <span class="def-en">(Action Tree)</span></div>
+  <p>
+    <strong>动作树</strong>是一种层次化的任务编排结构，它将原子动作作为叶子节点，通过
+    <strong>控制节点</strong>（顺序、选择、并行、条件等）组合成完整的任务执行图。
+    动作树同时融合了<strong>状态机</strong>（State Machine）的显式状态转换和<strong>行为树</strong>
+    （Behavior Tree）的模块化控制流，为复杂操作任务提供了一种清晰、可维护的编排方式。
+  </p>
+</div>
+
+<p>动作树的设计遵循以下核心原则：</p>
+
+<ol>
+  <li><strong>每个原子动作都是独立的 ROS 2 节点：</strong>这样做的好处是每个动作可以独立开发、独立测试、独立调试。避免将所有逻辑耦合在一个巨大的脚本中。</li>
+  <li><strong>状态转换必须显式定义：</strong>在编写任何代码之前，必须先画出完整的状态转换图（状态 → 条件 → 下一状态），确保所有可能的转换路径都被考虑。</li>
+  <li><strong>每个状态必须有超时机制：</strong>没有超时保护的状态机等同于定时炸弹——任何一个动作的卡死都会导致整个系统瘫痪。</li>
+  <li><strong>模块间接口比模块内部更重要：</strong>每个动作可以由不同的人独立开发，但接口（消息格式、话题名、坐标系约定）必须在项目初期就约定好并写成文档。</li>
+</ol>
+
+<h3 id="sec3-2">3.2 状态机模型</h3>
+
+<p>
+<strong>状态机（State Machine）</strong>是动作树的最基本形式。它将任务分解为有限个离散状态，
+每个状态对应一个原子动作的执行，状态之间的转换由动作的执行结果（成功/失败/超时）触发。
+</p>
+
+<p>以下为拆包任务的状态机设计，每个状态对应一个原子动作（T1–T9）：</p>
+
+<div class="flow">
+                    ┌─────────────────────┐
+                    │      IDLE（空闲）     │
+                    │   等待启动信号        │
+                    └──────────┬──────────┘
+                               │ start_cmd
+                               ▼
+                    ┌─────────────────────┐
+             ┌─────▶│   DETECT（检测）      │◀──────┐
+             │      │  T1: YOLO+SAM2       │       │
+             │      └──────────┬──────────┘       │
+             │       found / not_found              │
+             │        ┌────────┴────────┐          │
+             │        ▼                 ▼          │
+             │  ┌───────────┐    ┌───────────┐     │
+             │  │SELECT_GRASP│    │ RETRY /   │────▶│ (重试3次后→ERROR)
+             │  │  T2: 选点  │    │ 调整打光  │     │
+             │  └─────┬─────┘    └───────────┘     │
+             │    grasp_ready                       │
+             │        ▼                             │
+             │  ┌───────────┐                       │
+             │  │   PLAN     │  T3: MoveIt2规划     │
+             │  └─────┬─────┘                       │
+             │    plan_ok / plan_fail               │
+             │     ┌───────┴────────┐               │
+             │     ▼                ▼               │
+             │ ┌────────┐    ┌──────────┐          │
+             │ │ GRASP  │    │ RETRY /  │──────────▶
+             │ │ T4:抓取│    │换IK求解器│          │
+             │ └───┬────┘    └──────────┘          │
+             │     │                                │
+             │     ▼                                │
+             │ ┌────────┐                          │
+             │ │  LIFT  │  T5: 移出物料框           │
+             │ └───┬────┘                          │
+             │     ▼                                │
+             │ ┌────────┐                          │
+             │ │ DEBAG  │  T6: 拆袋                 │
+             │ └───┬────┘                          │
+             │     ▼                                │
+             │ ┌────────┐                          │
+             │ │EXTRACT │  T7: 取料                 │
+             │ └───┬────┘                          │
+             │     ▼                                │
+             │ ┌────────┐                          │
+             │ │ PLACE  │  T8: 放物料               │
+             │ └───┬────┘                          │
+             │     ▼                                │
+             │ ┌────────┐                          │
+             │ │DISPOSE │  T9: 扔袋                 │
+             │ └───┬────┘                          │
+             │     ▼                                │
+             │ ┌────────┐                          │
+             │ │  DONE  │  完成当前物料              │
+             │ └───┬────┘                          │
+             │     │ 还有物料→返回DETECT            │
+             │     │ 没有物料→IDLE                  │
+             └─────┘                                │
+                    ┌────────┐                      │
+                    │ ERROR  │ 需要人工介入          │
+                    └────────┘
+</div>
+
+<p>状态机的核心实现采用 Python 枚举 + 自定义循环的方式，逻辑透明、调试方便：</p>
+
+<pre><code><span class="cm">#!/usr/bin/env python3</span>
+<span class="cm"># 拆包任务状态机 — 基于原子动作的动作树执行引擎</span>
+
+<span class="kw">import</span> <span class="var">rclpy</span>
+<span class="kw">from</span> <span class="var">rclpy.node</span> <span class="kw">import</span> <span class="var">Node</span>
+<span class="kw">from</span> <span class="var">enum</span> <span class="kw">import</span> <span class="var">Enum</span>
+
+<span class="kw">class</span> <span class="type">TaskState</span>(<span class="var">Enum</span>):
+    <span class="cm">"""原子动作状态枚举 — 每个状态对应一个原子动作"""</span>
+    <span class="var">IDLE</span> = <span class="str">"idle"</span>                    <span class="cm"># 等待开始信号</span>
+    <span class="var">DETECT</span> = <span class="str">"detect"</span>                <span class="cm"># T1: 检测物料和塑料袋</span>
+    <span class="var">SELECT_GRASP</span> = <span class="str">"select_grasp"</span>  <span class="cm"># T2: 选取抓取点</span>
+    <span class="var">PLAN</span> = <span class="str">"plan"</span>                    <span class="cm"># T3: 运动规划</span>
+    <span class="var">GRASP</span> = <span class="str">"grasp"</span>                  <span class="cm"># T4: 执行抓取</span>
+    <span class="var">LIFT</span> = <span class="str">"lift"</span>                    <span class="cm"># T5: 移出物料框</span>
+    <span class="var">DEBAG</span> = <span class="str">"debag"</span>                  <span class="cm"># T6: 拆/破塑料袋</span>
+    <span class="var">EXTRACT</span> = <span class="str">"extract"</span>              <span class="cm"># T7: 取出物料</span>
+    <span class="var">PLACE</span> = <span class="str">"place"</span>                  <span class="cm"># T8: 放置物料</span>
+    <span class="var">DISPOSE</span> = <span class="str">"dispose"</span>              <span class="cm"># T9: 丢弃塑料袋</span>
+    <span class="var">ERROR</span> = <span class="str">"error"</span>                  <span class="cm"># 错误状态（需人工介入）</span>
+    <span class="var">DONE</span> = <span class="str">"done"</span>                    <span class="cm"># 完成当前物料</span>
+
+<span class="kw">class</span> <span class="type">DebagStateMachine</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(<span class="var">self</span>):
+        <span class="var">self</span>.<span class="var">state</span> = <span class="var">TaskState</span>.<span class="var">IDLE</span>
+        <span class="var">self</span>.<span class="var">retry_counts</span> = {}         <span class="cm"># 每个状态的失败计数</span>
+        <span class="var">self</span>.<span class="var">max_retries</span> = <span class="num">3</span>          <span class="cm"># 每个状态最多重试3次</span>
+        <span class="var">self</span>.<span class="var">timeouts</span> = {               <span class="cm"># 每个状态的超时时间（秒）</span>
+            <span class="var">TaskState</span>.<span class="var">DETECT</span>: <span class="num">3</span>,
+            <span class="var">TaskState</span>.<span class="var">SELECT_GRASP</span>: <span class="num">2</span>,
+            <span class="var">TaskState</span>.<span class="var">PLAN</span>: <span class="num">5</span>,
+            <span class="var">TaskState</span>.<span class="var">GRASP</span>: <span class="num">10</span>,
+            <span class="var">TaskState</span>.<span class="var">LIFT</span>: <span class="num">8</span>,
+            <span class="var">TaskState</span>.<span class="var">DEBAG</span>: <span class="num">15</span>,
+        }
+
+    <span class="kw">def</span> <span class="fn">tick</span>(<span class="var">self</span>):
+        <span class="cm">"""主循环：根据当前状态执行对应原子动作"""</span>
+        <span class="kw">if</span> <span class="var">self</span>.<span class="var">state</span> == <span class="var">TaskState</span>.<span class="var">IDLE</span>:
+            <span class="var">self</span>.<span class="var">state</span> = <span class="var">TaskState</span>.<span class="var">DETECT</span>
+
+        <span class="kw">elif</span> <span class="var">self</span>.<span class="var">state</span> == <span class="var">TaskState</span>.<span class="var">DETECT</span>:
+            <span class="var">result</span> = <span class="var">self</span>.<span class="fn">t1_detect</span>()
+            <span class="kw">if</span> <span class="var">result</span>.<span class="var">success</span>:
+                <span class="var">self</span>.<span class="var">state</span> = <span class="var">TaskState</span>.<span class="var">SELECT_GRASP</span>
+            <span class="kw">else</span>:
+                <span class="var">self</span>.<span class="fn">retry_or_fail</span>(<span class="var">TaskState</span>.<span class="var">DETECT</span>)
+
+        <span class="cm"># ... 其他状态的处理逻辑</span>
+
+    <span class="kw">def</span> <span class="fn">retry_or_fail</span>(<span class="var">self</span>, <span class="var">task</span>):
+        <span class="cm">"""四级递进策略：失败 → 重试 → 降级 → 报警"""</span>
+        <span class="var">self</span>.<span class="var">retry_counts</span>[<span class="var">task</span>] = <span class="var">self</span>.<span class="var">retry_counts</span>.<span class="fn">get</span>(<span class="var">task</span>, <span class="num">0</span>) + <span class="num">1</span>
+        <span class="kw">if</span> <span class="var">self</span>.<span class="var">retry_counts</span>[<span class="var">task</span>] >= <span class="var">self</span>.<span class="var">max_retries</span>:
+            <span class="var">self</span>.<span class="var">state</span> = <span class="var">TaskState</span>.<span class="var">ERROR</span>
+            <span class="var">self</span>.<span class="fn">log_and_alert</span>(<span class="str">f"Task {task} failed after {self.max_retries} retries"</span>)</code></pre>
+
+<h3 id="sec3-3">3.3 行为树模型</h3>
+
+<p>
+当任务复杂度进一步增加时，<strong>行为树（Behavior Tree）</strong>提供了比状态机更灵活的编排能力。
+行为树的核心优势在于其<strong>模块化</strong>——每个子树都是一个独立的行为单元，
+可以在不同任务中复用；控制节点（Sequence、Fallback、Parallel 等）提供了标准化的组合模式。
+</p>
+
+<div class="highlight-box">
+  <div class="box-title">⚙️ 行为树框架选择建议</div>
+  <ul>
+    <li><strong>简单场景：</strong>使用 Python 枚举 + 自定义循环（如 3.2 节所示）。不需要额外依赖，逻辑透明，调试方便。</li>
+    <li><strong>中等复杂：</strong>使用 <strong>SMACH</strong>（ROS 2 官方状态机库）或 <strong>py_trees</strong>（行为树，更灵活）。</li>
+    <li><strong>复杂场景：</strong>使用 <strong>BehaviorTree.CPP</strong>（C++ 行为树，性能好但学习曲线陡峭）。</li>
+    <li><strong>关键原则：</strong>无论选什么框架，每个状态/行为节点必须有超时机制。</li>
+  </ul>
+</div>
+
+<p>行为树中常用的控制节点及其语义：</p>
+
+<table>
+  <tr><th>节点类型</th><th>符号</th><th>语义</th><th>应用场景</th></tr>
+  <tr>
+    <td><strong>Sequence（顺序）</strong></td>
+    <td>→</td>
+    <td>依次执行子节点，任一失败则整体失败</td>
+    <td>T1 → T2 → T3 → T4 的串行执行链</td>
+  </tr>
+  <tr>
+    <td><strong>Fallback（选择）</strong></td>
+    <td>?</td>
+    <td>依次尝试子节点，直到一个成功</td>
+    <td>抓取失败 → 调整位姿重试 → 切换IK求解器重试</td>
+  </tr>
+  <tr>
+    <td><strong>Parallel（并行）</strong></td>
+    <td>⇉</td>
+    <td>同时执行多个子节点</td>
+    <td>视觉检测 + 运动规划可并行进行</td>
+  </tr>
+  <tr>
+    <td><strong>Decorator（装饰）</strong></td>
+    <td>◇</td>
+    <td>修改子节点的行为（重试、超时、条件）</td>
+    <td>添加超时装饰器、重试装饰器</td>
+  </tr>
+  <tr>
+    <td><strong>Condition（条件）</strong></td>
+    <td>◯</td>
+    <td>检查条件是否满足</td>
+    <td>检查真空度是否达标、检查是否还有物料</td>
+  </tr>
+</table>
+
+<h3 id="sec3-4">3.4 动作树执行引擎</h3>
+
+<p>
+动作树的执行引擎负责<strong>调度原子动作的执行</strong>、<strong>管理状态转换</strong>和
+<strong>监控超时</strong>。其核心架构包含四个模块：
+</p>
+
+<div class="arch-diagram">
+╔══════════════════════════════════════════════════════════════════╗
+║                    动作树执行引擎架构                             ║
+╠══════════════════════════════════════════════════════════════════╣
+║                                                                  ║
+║   ┌──────────────┐    ┌──────────────┐    ┌──────────────┐      ║
+║   │  感知模块     │    │  规划模块     │    │  控制模块     │      ║
+║   │ (Perception) │    │ (Planning)   │    │  (Control)   │      ║
+║   │              │    │              │    │              │      ║
+║   │ YOLOv8-seg   │    │ MoveIt2      │    │ 位置控制     │      ║
+║   │ SAM2 分割    │    │ OMPL 规划器  │    │ 阻抗控制     │      ║
+║   │ Open3D 点云  │    │ TracIK 求解  │    │ 力位混合控制 │      ║
+║   │ GraspNet     │    │ 笛卡尔规划   │    │ 开环力控     │      ║
+║   └──────┬───────┘    └──────┬───────┘    └──────┬───────┘      ║
+║          │                   │                   │               ║
+║          └───────────────────┼───────────────────┘               ║
+║                              │                                   ║
+║                              ▼                                   ║
+║   ┌─────────────────────────────────────────────────────┐       ║
+║   │              决策模块 (Decision / 动作树引擎)          │       ║
+║   │                                                      │       ║
+║   │  · 状态机调度    · 行为树执行    · 超时监控           │       ║
+║   │  · 重试管理      · 降级策略      · 异常恢复           │       ║
+║   │  · 事件日志      · 性能统计      · 安全停止           │       ║
+║   └─────────────────────────────────────────────────────┘       ║
+║                                                                  ║
+╚══════════════════════════════════════════════════════════════════╝
+</div>
+
+<p>
+四个模块的职责划分：
+</p>
+
+<ul>
+  <li><strong>感知模块（Perception）：</strong>从传感器原始数据（RGB-D 图像）中提取结构化的世界状态——目标位置、抓取点、障碍物信息等。输出到规划模块。</li>
+  <li><strong>规划模块（Planning）：</strong>根据感知模块输出的目标位姿，规划机械臂的无碰撞运动轨迹。采用两级规划架构：全局路径规划（MoveIt2 + OMPL RRTConnect）+ 局部避障（实时 Planning Scene 更新）。</li>
+  <li><strong>控制模块（Control）：</strong>执行规划好的轨迹，并根据任务需求在位置控制、阻抗控制、力位混合控制之间切换。</li>
+  <li><strong>决策模块（Decision）：</strong>管理整个任务执行流程——当前应该执行哪个原子动作？动作完成后下一步去哪里？动作失败了怎么办？</li>
+</ul>
+
+<!-- ═════════════════════════════ SECTION 4 ═════════════════════════════ -->
+<h2 class="section-title" id="sec4"><span class="num">4</span> 动作规划与运动控制集成</h2>
+
+<h3 id="sec4-1">4.1 运动规划模块集成</h3>
+
+<p>
+运动规划是原子动作中"规划类动作"（T3）的核心实现。本文采用 MoveIt 2 作为运动规划框架，
+并结合 TracIK 逆运动学求解器，形成两级规划架构：
+</p>
+
+<div class="flow">
+  抓取位姿 (base_link坐标系)
+      │
+      ▼
+┌─────────────────┐
+│ 全局路径规划      │  输入: 起点(当前关节角) + 终点(抓取位姿)
+│ MoveIt2 +        │  输出: 一系列关节轨迹点 (JointTrajectory)
+│ OMPL (RRTConnect)│  方法: 采样法随机搜索路径
+└────────┬────────┘
+         │
+         ▼
+┌─────────────────┐
+│ 局部避障          │  输入: 轨迹点 + 实时点云 (障碍物)
+│ MoveIt2          │  输出: 调整后的轨迹 (避开新出现的障碍物)
+│ Planning Scene   │  方法: 将深度点云实时更新到规划场景中
+└────────┬────────┘
+         │
+         ▼
+┌─────────────────┐
+│ 笛卡尔运动生成    │  输入: 末端位姿序列 (对于直线运动)
+│ (拆袋/放置时用)   │  输出: 关节轨迹 (保持末端沿直线运行)
+│ pilz_industrial  │  方法: 逆运动学插值
+└────────┬────────┘
+         │
+         ▼
+    [输出到控制模块]
+</div>
+
+<p>MoveIt 2 Planning Scene 的配置要点：</p>
+<ul>
+  <li><strong>碰撞对象（Collision Object）：</strong>将物料框、工作台、相机支架等静态物体注册为碰撞对象，使用点云或简单几何体（Box/Cylinder）表示。</li>
+  <li><strong>允许碰撞矩阵（ACM）：</strong>机械臂末端执行器与被抓取的塑料袋之间允许碰撞（因为就是要接触的），但与其他物体不允许碰撞。</li>
+  <li><strong>规划超时：</strong>设置 planning_time = 10 秒。在 2 秒内规划不出路径时，切换 IK 求解器重试。</li>
+</ul>
+
+<pre><code><span class="cm"># 运动规划请求 — MoveIt 2 Python API</span>
+<span class="kw">from</span> <span class="var">moveit_commander</span> <span class="kw">import</span> <span class="var">MoveGroupCommander</span>
+
+<span class="var">move_group</span> = <span class="var">MoveGroupCommander</span>(<span class="str">"ur5e_arm"</span>)
+<span class="var">move_group</span>.<span class="fn">set_pose_target</span>(<span class="var">grasp_pose</span>)          <span class="cm"># 设置目标位姿</span>
+<span class="var">move_group</span>.<span class="fn">set_planning_time</span>(<span class="num">10</span>)                <span class="cm"># 规划超时10秒</span>
+<span class="var">move_group</span>.<span class="fn">set_num_planning_attempts</span>(<span class="num">3</span>)         <span class="cm"># 重试3次</span>
+
+<span class="var">plan</span> = <span class="var">move_group</span>.<span class="fn">plan</span>()                         <span class="cm"># 执行规划</span>
+<span class="kw">if</span> <span class="var">plan</span>[<span class="num">0</span>]:                                        <span class="cm"># plan[0] = success flag</span>
+    <span class="var">move_group</span>.<span class="fn">execute</span>(<span class="var">plan</span>[<span class="num">1</span>])                 <span class="cm"># plan[1] = trajectory</span></code></pre>
+
+<h3 id="sec4-2">4.2 控制模式选择与切换</h3>
+
+<p>
+不同的原子动作需要不同的控制模式。动作树引擎在执行每个原子动作时，
+根据动作类型自动选择合适的控制模式：
+</p>
+
+<table>
+  <tr><th>控制模式</th><th>适用原子动作</th><th>原理</th><th>ROS 2 实现</th></tr>
+  <tr>
+    <td><strong>位置控制</strong></td>
+    <td>T3 规划、T5 移出、T8 放置、T9 丢弃</td>
+    <td>指定末端目标位姿，控制器驱动关节达到目标，不关心力/力矩</td>
+    <td>JointTrajectoryController (ros2_control)</td>
+  </tr>
+  <tr>
+    <td><strong>阻抗控制</strong></td>
+    <td>T6 拆袋（撕裂动作）</td>
+    <td>将机械臂末端模拟为"弹簧+阻尼器"——碰到阻力时顺应而非强行推进</td>
+    <td>cartesian_impedance_controller</td>
+  </tr>
+  <tr>
+    <td><strong>力位混合控制</strong></td>
+    <td>T4 抓取塑料袋（接近+接触）</td>
+    <td>在接近方向（Z 轴）做力控，其他方向做位置控制</td>
+    <td>自定义 ros2_control 插件或 UR 力控 API</td>
+  </tr>
+  <tr>
+    <td><strong>开环力控</strong></td>
+    <td>T7 取料（夹爪夹持）</td>
+    <td>设置固定夹持力（如 10 N），夹爪 PID 维持目标力</td>
+    <td>夹爪驱动自带力控（Robotiq 夹爪支持）</td>
+  </tr>
+</table>
+
+<div class="highlight-box">
+  <div class="box-title">💡 力控的简化替代方案</div>
+  <p>如果机械臂或夹爪不支持力控，可以使用以下替代策略：</p>
+  <ul>
+    <li><strong>位置控制 + 末端弹簧：</strong>在吸盘和机械臂之间安装弹簧缓冲器（被动柔顺），机械臂用位置控制运动比目标位置多 2–3 mm，弹簧自然提供柔顺性。</li>
+    <li><strong>视觉反馈替代力感：</strong>当吸盘接触塑料袋时，通过深度相机观察吸盘是否已经压到塑料袋表面来判定接触。</li>
+    <li><strong>电流反馈粗略估计力：</strong>协作机械臂的关节电流与输出力矩成正比，可通过 <code>/joint_states</code> 话题的 effort 字段读取关节力矩。</li>
+  </ul>
+</div>
+
+<h3 id="sec4-3">4.3 实时调度与超时管理</h3>
+
+<p>
+动作树执行引擎的实时调度策略是系统可靠性的关键保障。每个原子动作在执行时都有
+<strong>独立的超时计时器</strong>，超时后触发预定义的恢复策略。
+</p>
+
+<table>
+  <tr><th>原子动作</th><th>超时时间</th><th>超时后行为</th><th>设计理由</th></tr>
+  <tr><td>T1 检测</td><td>3 s</td><td>重试（调整光照）</td><td>检测通常很快，长时间未检测到意味着传感器或环境问题</td></tr>
+  <tr><td>T2 选点</td><td>2 s</td><td>使用降级策略（掩码中心点）</td><td>点云处理计算量可控</td></tr>
+  <tr><td>T3 规划</td><td>5–10 s</td><td>切换 IK 求解器重试</td><td>运动规划是耗时最不确定的环节</td></tr>
+  <tr><td>T4 抓取</td><td>10 s</td><td>调整位姿重试</td><td>包含接近、接触、吸附等多个阶段</td></tr>
+  <tr><td>T5 移出</td><td>8 s</td><td>安全停止 + 重规划</td><td>碰撞检测优先级最高</td></tr>
+  <tr><td>T6 拆袋</td><td>15 s</td><td>切换方法（撕裂→切割）</td><td>拆袋是技术难度最高的环节</td></tr>
+</table>
+
+<!-- ═════════════════════════════ SECTION 5 ═════════════════════════════ -->
+<h2 class="section-title" id="sec5"><span class="num">5</span> 案例研究：拆包任务全流程</h2>
+
+<h3 id="sec5-1">5.1 任务原子动作分解</h3>
+
+<p>
+以机械臂拆包（De-bagging）任务为完整案例，展示如何将复杂操作任务分解为原子动作并构建动作树。
+拆包任务的核心目标为：<strong>从物料框中识别塑料袋 → 抓取塑料袋 → 移出物料框 → 拆开塑料袋 → 取出内部物料 → 放置物料 → 丢弃塑料袋</strong>。
+</p>
+
+<div class="flow">
+╔══════════════════════════════════════════════════════════════╗
+║              机械臂拆包主流程（Main Pipeline）                ║
+╠══════════════════════════════════════════════════════════════╣
+║                                                              ║
+║  [START]                                                      ║
+║     │                                                         ║
+║     ▼                                                         ║
+║  ┌──────────┐  失败→重试≤3次   ┌─────────────────┐           ║
+║  │ T1: 检测  │────────────────▶│ 报警：物料框为空  │           ║
+║  │ 物料+袋   │                 └─────────────────┘           ║
+║  └────┬─────┘                                                ║
+║       │ 成功                                                  ║
+║       ▼                                                       ║
+║  ┌──────────┐  失败→降级策略   ┌─────────────────┐           ║
+║  │ T2: 选取  │────────────────▶│ 使用掩码中心点   │           ║
+║  │ 抓取点    │                 │ 作为抓取点       │           ║
+║  └────┬─────┘                 └────────┬────────┘           ║
+║       │ 成功                            │                     ║
+║       ▼                                 ▼                     ║
+║  ┌──────────┐  失败→换求解器   ┌─────────────────┐           ║
+║  │ T3: 运动  │────────────────▶│ TracIK / 添加    │           ║
+║  │ 规划      │                 │ 过渡点重试       │           ║
+║  └────┬─────┘                 └────────┬────────┘           ║
+║       │ 成功                            │                     ║
+║       ▼                                 ▼                     ║
+║  ┌──────────┐  失败→重试≤3次   ┌─────────────────┐           ║
+║  │ T4: 抓取  │────────────────▶│ 报警：抓取失败   │           ║
+║  │ 塑料袋    │                 │ 人工处理         │           ║
+║  └────┬─────┘                 └─────────────────┘           ║
+║       │ 成功                                                  ║
+║       ▼                                                       ║
+║  ┌──────────┐  碰撞→停止+重规划                               ║
+║  │ T5: 移出  │────────────────▶ [重规划避障路径]              ║
+║  │ 物料框    │                                                ║
+║  └────┬─────┘                                                ║
+║       │ 成功                                                  ║
+║       ▼                                                       ║
+║  ┌──────────┐  失败→切换方法   ┌─────────────────┐           ║
+║  │ T6: 拆袋  │────────────────▶│ 热切割 / 刀片   │           ║
+║  │ （撕裂）   │                 │ 替代方案         │           ║
+║  └────┬─────┘                 └────────┬────────┘           ║
+║       │ 成功                            │                     ║
+║       ▼                                 ▼                     ║
+║  ┌──────────┐  掉落→记录+重试   ┌─────────────────┐           ║
+║  │ T7: 取料  │────────────────▶│ 夹爪重新捡取     │           ║
+║  │ 分离      │                 │ / 人工介入        │           ║
+║  └────┬─────┘                 └─────────────────┘           ║
+║       │ 成功                                                  ║
+║       ▼                                                       ║
+║  ┌──────────┐  偏差→视觉确认+调整                              ║
+║  │ T8: 放置  │────────────────▶ [重新放置]                    ║
+║  │ 物料      │                                                ║
+║  └────┬─────┘                                                ║
+║       │ 成功                                                  ║
+║       ▼                                                       ║
+║  ┌──────────┐  释放失败→吹气+抖动                              ║
+║  │ T9: 丢弃  │────────────────▶ [吹气+抖动释放]               ║
+║  │ 塑料袋    │                                                ║
+║  └────┬─────┘                                                ║
+║       │                                                       ║
+║       ▼                                                       ║
+║    [END]  → 回到 T1 处理下一个物料                             ║
+║                                                              ║
+╚══════════════════════════════════════════════════════════════╝
+</div>
+
+<h3 id="sec5-3">5.3 算法实现与路线选择</h3>
+
+<p>每个原子动作提供两套算法方案：<strong>路线 A（经典方法）</strong>适合快速上手、验证概念；
+<strong>路线 B（先进方法）</strong>适合后续优化、追求更高成功率。</p>
+
+<table>
+  <tr><th>原子动作</th><th>路线 A（经典方法）</th><th>路线 B（先进方法）</th><th>推荐策略</th></tr>
+  <tr>
+    <td><strong>T1 检测</strong></td>
+    <td>HSV 颜色分割 + 轮廓查找</td>
+    <td>YOLOv8-seg 实例分割 + SAM2 精细化</td>
+    <td>先 A 后 B（强烈建议升级）</td>
+  </tr>
+  <tr>
+    <td><strong>T2 选点</strong></td>
+    <td>点云质心 + 垂直方向</td>
+    <td>AnyGrasp / GIGA 生成式抓取</td>
+    <td>先 A 后 B</td>
+  </tr>
+  <tr>
+    <td><strong>T3 规划</strong></td>
+    <td>MoveIt2 + OMPL RRTConnect + TracIK</td>
+    <td>Hybrid Planning + CHOMP/STOMP 轨迹优化</td>
+    <td>A 足够</td>
+  </tr>
+  <tr>
+    <td><strong>T4 抓取</strong></td>
+    <td>开环抓取 + 压力传感器确认</td>
+    <td>力控 + 视觉伺服（Visual Servoing）</td>
+    <td>先 A 后 B</td>
+  </tr>
+  <tr>
+    <td><strong>T5 移出</strong></td>
+    <td>笛卡尔直线轨迹（垂直抬升 150 mm）</td>
+    <td>基于视觉的实时避障</td>
+    <td>A 足够</td>
+  </tr>
+  <tr>
+    <td><strong>T6 拆袋</strong></td>
+    <td>PID 力控撕裂 + 抖动分离</td>
+    <td>阻抗控制 + 触觉反馈 + 热切割辅助</td>
+    <td>先 A 后视情况 B</td>
+  </tr>
+  <tr>
+    <td><strong>T7 取料</strong></td>
+    <td>机械臂抖动（3–5 次快速上下运动）</td>
+    <td>双臂协作 + 视觉引导</td>
+    <td>A 足够</td>
+  </tr>
+  <tr>
+    <td><strong>T8 放置</strong></td>
+    <td>固定放置点（预设坐标）</td>
+    <td>视觉验证 + 自动调整</td>
+    <td>A 足够</td>
+  </tr>
+  <tr>
+    <td><strong>T9 丢弃</strong></td>
+    <td>吹气释放 + 垃圾桶</td>
+    <td>压缩后丢弃</td>
+    <td>A 足够</td>
+  </tr>
+</table>
+
+<div class="highlight-box">
+  <div class="box-title">📊 关键决策建议</div>
+  <ul>
+    <li><strong>T1 检测是唯一强烈建议从路线 A 切换到路线 B 的环节：</strong>HSV 颜色分割在新环境中几乎必然失效（换个塑料袋颜色就不行了），而 YOLOv8 是性价比最高的深度学习方法。</li>
+    <li><strong>T6 拆袋是技术难度最高的环节：</strong>如果路线 A（PID 力控撕裂）在具体物料上成功率不到 60%，不要花太多时间调参——直接考虑物理方案（如加装刀片附件或热切割丝）。</li>
+    <li><strong>大部分 T3–T9 用路线 A 就足够了：</strong>规划、移出、放置、丢弃这些步骤不需要最前沿的算法，MoveIt 2 的默认配置已经能满足 90% 的需求。</li>
+  </ul>
+</div>
+
+<!-- ═════════════════════════════ SECTION 6 ═════════════════════════════ -->
+<h2 class="section-title" id="sec6"><span class="num">6</span> 系统实现与验证</h2>
+
+<h3 id="sec6-1">6.1 开发阶段规划</h3>
+
+<p>
+采用阶段式推进策略，将整个开发周期划分为 6 个阶段，每个阶段有明确的目标、验收标准和风险提示。
+预计总开发周期为<strong>16 周（约 4 个月）</strong>。
+</p>
+
+<div class="timeline">
+  <div class="timeline-item">
+    <h4>阶段 0：环境搭建（第 1–2 周）</h4>
+    <p><strong>目标：</strong>搭建完整的机器人开发环境，在仿真中让虚拟机械臂动起来。</p>
+    <p><strong>关键任务：</strong>安装 Ubuntu 22.04 + ROS 2 Humble + MoveIt 2 + Gazebo Ignition，运行联合仿真 demo。</p>
+    <p><strong>验收标准：</strong>仿真环境中能通过 Python 脚本控制机械臂运动到指定位置。</p>
+  </div>
+  <div class="timeline-item">
+    <h4>阶段 1：单点动作验证（第 3–4 周）</h4>
+    <p><strong>目标：</strong>让机械臂从固定位置抓取固定物体——整个系统的"Hello World"。</p>
+    <p><strong>验收标准：</strong>重复 10 次抓取成功率 ≥ 90%，单次循环时间 ≤ 15 秒。</p>
+  </div>
+  <div class="timeline-item">
+    <h4>阶段 2：视觉感知（第 5–7 周）</h4>
+    <p><strong>目标：</strong>让系统"看见"——检测物料框、塑料袋和袋内物料的位姿。</p>
+    <p><strong>验收标准：</strong>塑料袋检测 mAP@0.5 ≥ 0.8，检测帧率 ≥ 10 FPS，三维坐标误差 ≤ 5 mm。</p>
+  </div>
+  <div class="timeline-item">
+    <h4>阶段 3：抓取闭环（第 8–11 周）</h4>
+    <p><strong>目标：</strong>打通视觉 → 规划 → 抓取 → 移出全链路，编写完整的动作树状态机。</p>
+    <p><strong>验收标准：</strong>完整抓取流程成功率 ≥ 70%，端到端延迟 ≤ 3 秒。</p>
+  </div>
+  <div class="timeline-item">
+    <h4>阶段 4：拆袋与分离（第 12–14 周）</h4>
+    <p><strong>目标：</strong>实现拆袋——打开/撕裂塑料袋，取出内部物料。</p>
+    <p><strong>验收标准：</strong>物料完整取出成功率 ≥ 80%，物料损伤率 ≤ 5%，拆袋动作时间 ≤ 10 秒。</p>
+  </div>
+  <div class="timeline-item">
+    <h4>阶段 5：联合调试与优化（第 15–16 周）</h4>
+    <p><strong>目标：</strong>全流程端到端测试，优化成功率和节拍。</p>
+    <p><strong>验收标准：</strong>端到端成功率 ≥ 90%（连续 50 次），节拍 ≤ 30 秒/件，连续运行 1 小时无崩溃。</p>
+  </div>
+</div>
+
+<h3 id="sec6-2">6.2 失败模式分析与对策</h3>
+
+<p>
+在机械臂项目中，失败是常态而非例外。以下表格涵盖了 15 个最常见的失败场景及对应的排查和解决策略：
+</p>
+
+<table>
+  <tr><th>#</th><th>失败现象</th><th>可能原因</th><th>排查步骤</th><th>解决方案</th></tr>
+  <tr>
+    <td>1</td><td>吸盘抓不起塑料袋</td><td>漏气、负压不足、吸盘不贴合</td><td>查真空表是否 < −60 kPa → 听漏气声 → 查吸盘破损</td><td>换海绵吸盘；增加供气压力；增大吸盘口径</td>
+  </tr>
+  <tr>
+    <td>2</td><td>塑料袋撕裂失败</td><td>材料太韧、撕裂方向不对</td><td>查塑料袋材质 → 观察是否先拉伸再破裂</td><td>增加热切割（150–200 °C）；从袋口封边处撕裂</td>
+  </tr>
+  <tr>
+    <td>3</td><td>物料掉落</td><td>抓取姿态不对、夹持力不足、加速度过大</td><td>查夹爪是否对准重心 → 查夹持力读数 → 查加速度参数</td><td>调整抓取姿态；增加力控阈值；降低加速度</td>
+  </tr>
+  <tr>
+    <td>4</td><td>YOLO 检测不到塑料袋</td><td>光照不足/过曝、训练数据不足</td><td>查相机画面亮度 → 查置信度阈值 → 查验证集表现</td><td>调整补光灯（500–1000 lux）；降低置信度阈值；补充训练数据</td>
+  </tr>
+  <tr>
+    <td>5</td><td>运动规划失败</td><td>目标位姿不可达、碰撞、IK 无解</td><td>查目标在工作空间内？→ 查 Planning Scene 碰撞物体</td><td>添加中间过渡点；换 TracIK 求解器；增加规划超时</td>
+  </tr>
+  <tr>
+    <td>6</td><td>相机标定漂移</td><td>支架松动、标定参数变化</td><td>查支架是否松动 → 拍标定板对比重投影误差</td><td>加固支架；重新标定（easy_handeye）</td>
+  </tr>
+  <tr>
+    <td>7</td><td>ROS 2 节点通信超时</td><td>QoS 不匹配、网络延迟</td><td>查所有节点日志 → 查话题 QoS → 查 ROS_DOMAIN_ID</td><td>统一 QoS 配置（RELIABLE）；添加心跳检测 + 自动重连</td>
+  </tr>
+  <tr>
+    <td>8</td><td>深度图大片黑色/缺失</td><td>透明物体、反光、超出量程</td><td>查深度传感器量程 → 查反光/透明区域 → 查镜头脏污</td><td>增加补光灯；用 Depth Anything V2 补全深度</td>
+  </tr>
+  <tr>
+    <td>9</td><td>拆袋时物料被一起带出</td><td>吸力过大、静电吸附</td><td>查真空度是否过高 → 查静电 → 查吸盘接触位置</td><td>降低真空度至 −40~−50 kPa；加"抖动"步骤分离</td>
+  </tr>
+  <tr>
+    <td>10</td><td>Gazebo 仿真与实物差距大</td><td>动力学参数不准、摩擦系数错误</td><td>对比仿真和实物关节力矩 → 查 URDF 质量/惯性参数</td><td>实物参数辨识；调整物理引擎参数</td>
+  </tr>
+  <tr>
+    <td>11</td><td>夹爪夹不住内部物料</td><td>夹持力不够、行程不匹配</td><td>查夹爪开合距离 vs 物料尺寸 → 查夹持力设定值</td><td>换软体夹爪/贴防滑垫；增加保压时间</td>
+  </tr>
+  <tr>
+    <td>12</td><td><strong>系统死锁（状态机卡住）</strong></td><td>状态转换条件不满足、某模块挂起</td><td>查当前状态和等待条件 → ros2 node list 查所有节点</td><td>每个状态加超时保护；实现 Watchdog 线程；添加 Safe Stop 状态</td>
+  </tr>
+  <tr>
+    <td>13</td><td>吸盘释放塑料袋失败</td><td>真空残留、电磁阀故障、静电</td><td>查电磁阀是否切换至排气 → 查释放延迟 → 查静电</td><td>增加吹气功能（Positive Pressure Blow-off）</td>
+  </tr>
+  <tr>
+    <td>14</td><td>多物料堆叠时抓取冲突</td><td>抓取顺序不合理、碰撞检测不足</td><td>观察是否与其他物料碰撞 → 查视觉是否区分堆叠层</td><td>先抓上层/外层物料；优先抓最高处物料（z 轴最大）</td>
+  </tr>
+  <tr>
+    <td>15</td><td>计算延迟导致抓取偏移</td><td>端到端延迟大、物料在延迟期间移动</td><td>测量视觉延迟 → 测量规划延迟 → 测量通信延迟</td><td>流水线并行化；模型轻量化（YOLOv8n）；TensorRT 加速</td>
+  </tr>
+</table>
+
+<div class="highlight-box">
+  <div class="box-title">🧪 系统化排查方法论</div>
+  <ol>
+    <li><strong>隔离法：</strong>先断开所有依赖，单独测试有问题的模块。</li>
+    <li><strong>复现法：</strong>反复执行相同操作，观察失败是否是确定性的。</li>
+    <li><strong>日志法：</strong>在关键节点添加详细日志（时间戳、输入输出值、状态码）。</li>
+    <li><strong>二分法：</strong>流程太长时用二分法缩小范围——测试前半段 → 正常就测后半段。</li>
+    <li><strong>一次只改一个参数：</strong>同时改多个参数会导致无法确定是哪个改动起了作用。</li>
+  </ol>
+</div>
+
+<!-- ═════════════════════════════ SECTION 7 ═════════════════════════════ -->
+<h2 class="section-title" id="sec7"><span class="num">7</span> 结论与展望</h2>
+
+<p>
+本文提出了一套完整的<strong>机械臂动作规划管理框架</strong>，通过将复杂操作任务分解为
+<strong>原子动作（Atomic Action）</strong>和<strong>动作树（Action Tree）</strong>两个抽象层次，
+有效解决了传统方法中动作编排复杂度高、复用性差、异常处理困难等核心问题。
+</p>
+
+<p>本文的主要贡献包括：</p>
+
+<ol>
+  <li><strong>定义了原子动作的标准化模型：</strong>包括四大分类（感知、规划、执行、验证）、统一接口规范、参数空间定义和失败模式建模。这使得原子动作可以在不同任务间复用，并支持独立的开发、测试和调试。</li>
+  <li><strong>提出了动作树构建方法：</strong>将状态机的显式状态转换与行为树的模块化控制流相结合，为复杂操作任务提供了清晰、可维护的编排方式。动作树支持顺序执行、条件分支、并行调度和四级递进异常恢复（失败 → 重试 → 降级 → 报警）。</li>
+  <li><strong>给出了完整的系统实现方案：</strong>基于 ROS 2 Humble + MoveIt 2 技术栈，详细阐述了从原子动作定义到动作树执行引擎的完整实现路径，包括运动规划集成、控制模式切换和实时超时管理。</li>
+  <li><strong>以拆包任务为案例进行了完整验证：</strong>将拆包任务分解为 9 个原子动作（T1–T9），构建了包含 12 个状态的状态机，并定义了 15 种失败模式的排查和解决策略。</li>
+</ol>
+
+<p>
+在未来的工作中，我们计划在以下方向上进行扩展：
+</p>
+
+<ul>
+  <li><strong>自动化原子动作发现：</strong>通过模仿学习（Imitation Learning）和强化学习（Reinforcement Learning），从人类演示中自动发现和参数化新的原子动作。</li>
+  <li><strong>动作树自动生成：</strong>基于任务描述（自然语言或结构化目标），利用大语言模型（LLM）自动生成初始的动作树结构，再由人工调整和验证。</li>
+  <li><strong>在线动作树优化：</strong>在系统运行过程中，根据执行统计数据（成功率、耗时、失败模式分布）自动调整动作树的参数和结构。</li>
+  <li><strong>多机械臂协同动作树：</strong>将动作树模型扩展到多机械臂协同场景，支持双臂协作、主从控制和分布式任务分配。</li>
+</ul>
+
+<!-- ═════════════════════════════ REFERENCES ═════════════════════════════ -->
+<h2 class="section-title" id="refs"><span class="num">R</span> 参考文献</h2>
+
+<ol class="ref-list">
+  <li><span class="ref-id">[1]</span> Macenski, S., et al. "Robot Operating System 2: Design, architecture, and uses in the wild." <em>Science Robotics</em>, 2022.</li>
+  <li><span class="ref-id">[2]</span> Coleman, D., et al. "Reducing the Barrier to Entry of Complex Robotic Software: a MoveIt! Case Study." <em>Journal of Software Engineering for Robotics</em>, 2014.</li>
+  <li><span class="ref-id">[3]</span> Colledanchise, M., & Ögren, P. "Behavior Trees in Robotics and AI: An Introduction." <em>CRC Press</em>, 2018.</li>
+  <li><span class="ref-id">[4]</span> Fang, H., et al. "GraspNet-1Billion: A Large-Scale Benchmark for General Object Grasping." <em>CVPR</em>, 2020.</li>
+  <li><span class="ref-id">[5]</span> Fang, H., et al. "AnyGrasp: Robust and Efficient Grasp Detection in Cluttered Scenes." <em>RSS</em>, 2023.</li>
+  <li><span class="ref-id">[6]</span> Jocher, G., et al. "Ultralytics YOLOv8." <em>GitHub repository</em>, 2023.</li>
+  <li><span class="ref-id">[7]</span> Ravi, N., et al. "SAM 2: Segment Anything in Images and Videos." <em>Meta AI</em>, 2024.</li>
+  <li><span class="ref-id">[8]</span> Yang, L., et al. "Depth Anything V2: Unleashing the Power of Large-Scale Unlabeled Data." <em>arXiv</em>, 2024.</li>
+  <li><span class="ref-id">[9]</span> Wen, B., et al. "FoundationPose: Unified 6D Pose Estimation and Tracking of Novel Objects." <em>CVPR</em>, 2024.</li>
+  <li><span class="ref-id">[10]</span> Beeson, P., & Ames, B. "TRAC-IK: An Open-Source Library for Improved Solving of Generic Inverse Kinematics." <em>IEEE-RAS Humanoids</em>, 2015.</li>
+  <li><span class="ref-id">[11]</span> Craig, J. J. "Introduction to Robotics: Mechanics and Control." <em>Pearson</em>, 4th Edition, 2017.</li>
+  <li><span class="ref-id">[12]</span> Lynch, K. M., & Park, F. C. "Modern Robotics: Mechanics, Planning, and Control." <em>Cambridge University Press</em>, 2017.</li>
+</ol>
+
+<!-- ═════════════════════════════ FOOTER ═════════════════════════════ -->
+<footer>
+  <p><strong>机械臂动作规划管理：原子动作定义与动作树构建方法</strong></p>
+  <p>Technical Report v1.0 · 2026 年 6 月 · 基于 ROS 2 Humble + MoveIt 2 + PyTorch 技术栈</p>
+  <p style="margin-top:6px;font-size:0.76rem;">本文档为学术格式整理版，原始技术方案详见《机械臂拆包全流程自动化技术方案 v2.0》</p>
+</footer>
+
+</div><!-- .paper -->
+
+<!-- ═════════════════════════════ SCRIPTS ═════════════════════════════ -->
+<script>
+/* Auto-generate TOC from sections */
+(function() {
+  // TOC is already hardcoded; this is for future dynamic updates
+  console.log('机械臂动作规划管理 — 学术论文格式 v1.0');
+})();
+</script>
+
+</body>
+</html>
