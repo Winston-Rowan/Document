@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="王·张·韩的珠三角五天四夜自驾行程：广州早茶与珠江夜游、佛山顺德美食、深圳华强北与粤海街道，附高清配图与逐日时间线。">
+<title>珠三角 · 风物志 — 广州 / 佛山 / 深圳 自驾五日</title>
+<style>
+  :root{
+    --paper:#f4ecdd;
+    --paper-2:#efe5d2;
+    --ink:#23201a;
+    --ink-soft:#5b5244;
+    --ink-faint:#8a8070;
+    --cinnabar:#b23a2e;
+    --cinnabar-deep:#8f2c21;
+    --teal:#2f6b5f;
+    --blue:#2b5f8a;
+    --ochre:#c9a25c;
+    --line:#d8cbb2;
+    --card:#fbf6ec;
+    --shadow:0 20px 50px -24px rgba(60,45,20,.35);
+    --serif:"Songti SC","Noto Serif CJK SC","Source Han Serif SC","STSong","SimSun",serif;
+    --kai:"Kaiti SC","STKaiti","KaiTi","FangSong","STFangsong",serif;
+    --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  }
+
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:var(--sans);
+    color:var(--ink);
+    background:
+      radial-gradient(1200px 600px at 85% -5%, rgba(201,162,92,.14), transparent 60%),
+      radial-gradient(900px 500px at -10% 20%, rgba(47,107,95,.10), transparent 55%),
+      linear-gradient(180deg,var(--paper) 0%,var(--paper-2) 100%);
+    line-height:1.75;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  body::before{
+    content:"";
+    position:fixed;inset:0;z-index:0;pointer-events:none;
+    background-image:url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter><rect width="160" height="160" filter="url(%23n)" opacity="0.45"/></svg>');
+    opacity:.055;mix-blend-mode:multiply;
+  }
+  a{color:inherit;text-decoration:none}
+  ::selection{background:var(--cinnabar);color:#fff}
+
+  .wrap{position:relative;z-index:1;max-width:1080px;margin:0 auto;padding:0 28px}
+
+  /* ---------- 顶栏 ---------- */
+  .nav{
+    position:sticky;top:0;z-index:50;
+    backdrop-filter:blur(10px);
+    background:rgba(244,236,221,.82);
+    border-bottom:1px solid var(--line);
+  }
+  .nav-in{display:flex;align-items:center;gap:8px;height:58px}
+  .nav-brand{font-family:var(--serif);font-weight:700;font-size:15px;letter-spacing:.12em;white-space:nowrap}
+  .nav-brand i{font-style:normal;color:var(--cinnabar)}
+  .nav-links{display:flex;gap:2px;margin-left:auto;overflow-x:auto;scrollbar-width:none}
+  .nav-links::-webkit-scrollbar{display:none}
+  .nav-links a{
+    font-size:13px;color:var(--ink-soft);padding:6px 11px;border-radius:6px;white-space:nowrap;
+    transition:.2s;
+  }
+  .nav-links a:hover{background:rgba(178,58,46,.1);color:var(--cinnabar)}
+
+  /* ---------- 封面 ---------- */
+  .hero{position:relative;padding:84px 0 66px;overflow:hidden}
+  .hero::after{
+    content:"";position:absolute;left:0;right:0;bottom:0;height:120px;
+    background:radial-gradient(40% 100% at 50% 0, rgba(47,107,95,.08), transparent 70%);
+    pointer-events:none;
+  }
+  .hero-grid{display:grid;grid-template-columns:1.35fr 1fr;gap:48px;align-items:center}
+  .eyebrow{
+    display:inline-flex;align-items:center;gap:10px;
+    font-family:var(--kai);font-size:14px;color:var(--cinnabar);letter-spacing:.28em;
+  }
+  .eyebrow::before,.eyebrow::after{content:"";width:34px;height:1px;background:var(--cinnabar);opacity:.6}
+  h1{
+    font-family:var(--serif);font-weight:800;
+    font-size:clamp(42px,7vw,82px);line-height:1.05;letter-spacing:.02em;margin:18px 0 6px;
+  }
+  h1 .slim{font-weight:500;color:var(--ink-soft)}
+  .sub{font-size:16px;color:var(--ink-soft);max-width:34em}
+  .hero-meta{margin-top:26px;display:flex;flex-wrap:wrap;gap:12px}
+  .pill{
+    display:inline-flex;align-items:center;gap:8px;
+    background:var(--card);border:1px solid var(--line);border-radius:999px;
+    padding:7px 14px;font-size:13px;color:var(--ink-soft);
+  }
+  .pill b{color:var(--ink);font-weight:600}
+  .pill .dot{width:8px;height:8px;border-radius:50%}
+  .dot--gz{background:var(--cinnabar)} .dot--fs{background:var(--teal)} .dot--sz{background:var(--blue)}
+
+  .hero-media{position:relative;justify-self:center;width:100%;max-width:340px}
+  .hero-media img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:16px;display:block;box-shadow:0 26px 60px -26px rgba(60,45,20,.6)}
+  .hero-seal{
+    position:absolute;top:-16px;right:-16px;width:62px;height:62px;border-radius:10px;
+    background:var(--cinnabar);color:#fff;display:flex;align-items:center;justify-content:center;
+    font-family:var(--kai);font-size:32px;transform:rotate(8deg);
+    box-shadow:0 10px 24px -8px rgba(143,44,33,.9);border:2px solid rgba(255,255,255,.5);
+  }
+  .hero-cap{
+    position:absolute;left:14px;bottom:14px;font-family:var(--kai);font-size:13px;letter-spacing:.12em;
+    color:#fff;background:rgba(35,32,26,.55);padding:5px 12px;border-radius:6px;
+  }
+
+  /* ---------- 通用标题 ---------- */
+  section{padding:62px 0}
+  .sec-head{display:flex;align-items:baseline;gap:16px;margin-bottom:34px}
+  .sec-no{font-family:var(--serif);font-size:13px;color:var(--ochre);letter-spacing:.2em}
+  .sec-head h2{font-family:var(--serif);font-size:clamp(26px,4vw,38px);font-weight:800;letter-spacing:.04em}
+  .sec-head .line{flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+
+  /* ---------- 行程总览 ---------- */
+  .overview-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+  .ov-card{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;
+    position:relative;overflow:hidden;transition:.25s;cursor:pointer;display:block;
+  }
+  .ov-card:hover{transform:translateY(-5px);box-shadow:var(--shadow)}
+  .ov-img{width:100%;height:92px;object-fit:cover;display:block;border-bottom:3px solid var(--c,var(--cinnabar))}
+  .ov-body{padding:14px 14px 16px}
+  .ov-day{font-family:var(--serif);font-size:12px;color:var(--ink-faint);letter-spacing:.1em}
+  .ov-title{font-family:var(--serif);font-size:18px;font-weight:700;margin:6px 0 4px}
+  .ov-city{font-family:var(--kai);font-size:14px;color:var(--c,var(--cinnabar))}
+  .ov-desc{font-size:12.5px;color:var(--ink-soft);margin-top:8px;line-height:1.6}
+
+  /* ---------- 每日详情 ---------- */
+  .day{
+    background:var(--card);border:1px solid var(--line);border-radius:20px;
+    margin-bottom:40px;overflow:hidden;box-shadow:0 8px 30px -22px rgba(60,45,20,.4);
+    scroll-margin-top:80px;
+  }
+  .day-banner img{width:100%;height:200px;object-fit:cover;display:block;border-bottom:1px solid var(--line)}
+  .day-head{
+    padding:28px 34px 22px;display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start;
+    border-bottom:1px solid var(--line);position:relative;
+  }
+  .day-head::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--c,var(--cinnabar))}
+  .day-kicker{font-family:var(--kai);font-size:14px;color:var(--c,var(--cinnabar));letter-spacing:.2em}
+  .day-head h3{font-family:var(--serif);font-size:clamp(24px,3.4vw,34px);font-weight:800;line-height:1.2}
+  .day-head .where{font-size:14px;color:var(--ink-soft)}
+  .day-seal{
+    margin-left:auto;width:64px;height:64px;border:2px solid var(--c,var(--cinnabar));
+    border-radius:8px;color:var(--c,var(--cinnabar));
+    display:flex;align-items:center;justify-content:center;
+    font-family:var(--kai);font-size:34px;transform:rotate(-8deg);
+    background:repeating-linear-gradient(45deg, transparent 0 5px, rgba(0,0,0,.015) 5px 10px);
+  }
+  .day-body{padding:24px 34px 32px}
+  .day-summary{font-size:14.5px;color:var(--ink-soft);background:var(--paper-2);border-radius:12px;padding:14px 18px;margin-bottom:22px;border-left:3px solid var(--c,var(--cinnabar))}
+  .day-summary b{color:var(--ink)}
+
+  /* 时间线 */
+  .tl{list-style:none;position:relative;padding-left:26px}
+  .tl::before{content:"";position:absolute;left:7px;top:6px;bottom:6px;width:2px;background:var(--line)}
+  .tl-item{position:relative;padding:0 0 20px}
+  .tl-item:last-child{padding-bottom:4px}
+  .tl-item::before{
+    content:"";position:absolute;left:-26px;top:7px;width:12px;height:12px;border-radius:50%;
+    background:var(--card);border:3px solid var(--c,var(--cinnabar));
+  }
+  .tl-time{
+    display:inline-block;font-family:var(--serif);font-weight:700;font-size:14px;
+    color:var(--c,var(--cinnabar));letter-spacing:.05em;margin-bottom:4px;
+  }
+  .tl-body{display:flex;gap:16px;align-items:flex-start}
+  .tl-main{flex:1;min-width:0}
+  .tl-thumb{flex:none;width:124px;height:86px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+  .tl-body h4{font-family:var(--serif);font-size:17px;font-weight:700;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .tl-body p{font-size:14px;color:var(--ink-soft);margin-top:4px;max-width:64ch}
+  .tag{
+    display:inline-block;font-size:11.5px;line-height:1;padding:4px 8px;border-radius:5px;
+    border:1px solid currentColor;font-weight:600;letter-spacing:.08em;
+  }
+  .tag--eat{color:var(--cinnabar)} .tag--play{color:var(--teal)} .tag--go{color:var(--blue)}
+  .tag--stay{color:var(--ochre)} .tag--rec{color:var(--cinnabar-deep);background:rgba(178,58,46,.08);border-color:rgba(178,58,46,.3)}
+  .hl{color:var(--cinnabar-deep);font-weight:600}
+
+  /* 当日三栏 */
+  .day-cols{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-top:24px}
+  .dc{border:1px dashed var(--line);border-radius:12px;padding:15px 16px;background:var(--paper-2)}
+  .dc h5{font-family:var(--serif);font-size:14px;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+  .dc h5 .ico{font-size:15px}
+  .dc ul{list-style:none}
+  .dc li{font-size:13px;color:var(--ink-soft);padding:3px 0;border-bottom:1px dotted var(--line)}
+  .dc li:last-child{border-bottom:none}
+  .dc li b{color:var(--ink);font-weight:600}
+
+  /* ---------- 交通表 ---------- */
+  table{width:100%;border-collapse:collapse;background:var(--card);border-radius:14px;overflow:hidden;border:1px solid var(--line);font-size:14px}
+  th,td{padding:13px 16px;text-align:left;border-bottom:1px solid var(--line)}
+  th{font-family:var(--serif);background:var(--paper-2);font-weight:700;letter-spacing:.04em}
+  tr:last-child td{border-bottom:none}
+  td .r{color:var(--cinnabar-deep);font-weight:600}
+
+  /* ---------- 美食 ---------- */
+  .food-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .food-city{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--card)}
+  .food-city .fc-head{padding:16px 20px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);background:var(--paper-2)}
+  .food-city .fc-head .s{width:40px;height:40px;border-radius:8px;border:2px solid var(--c,var(--cinnabar));color:var(--c,var(--cinnabar));display:flex;align-items:center;justify-content:center;font-family:var(--kai);font-size:22px;transform:rotate(-6deg)}
+  .food-city .fc-head h3{font-family:var(--serif);font-size:19px}
+  .food-city .fc-head span{font-family:var(--kai);font-size:13px;color:var(--ink-faint)}
+  .fc-img{width:100%;height:150px;object-fit:cover;display:block;border-bottom:1px solid var(--line)}
+  .food-city ul{list-style:none;padding:14px 20px 20px}
+  .food-city li{font-size:13.5px;color:var(--ink-soft);padding:6px 0;border-bottom:1px dotted var(--line);display:flex;gap:8px}
+  .food-city li:last-child{border-bottom:none}
+  .food-city li::before{content:"·";color:var(--c,var(--cinnabar));font-weight:700}
+  .food-city li b{color:var(--ink);font-weight:600}
+
+  /* ---------- 住宿 ---------- */
+  .stay-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .stay{border:1px solid var(--line);border-radius:16px;padding:20px;background:var(--card);position:relative}
+  .stay .n{font-family:var(--serif);font-size:13px;color:var(--c,var(--cinnabar));letter-spacing:.12em}
+  .stay h3{font-family:var(--serif);font-size:19px;margin:6px 0 8px}
+  .stay p{font-size:13.5px;color:var(--ink-soft)}
+
+  /* ---------- 贴士 ---------- */
+  .tips{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .tip{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;display:flex;gap:12px;align-items:flex-start}
+  .tip .ico{flex:none;width:30px;height:30px;border-radius:50%;background:var(--paper-2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:14px;margin-top:2px}
+  .tip p{font-size:13.5px;color:var(--ink-soft)}
+  .tip p b{color:var(--ink)}
+
+  footer{padding:40px 0 60px;text-align:center;color:var(--ink-faint);font-size:13px;border-top:1px solid var(--line)}
+  footer .s{font-family:var(--kai);color:var(--cinnabar)}
+
+  .wave{display:block;width:100%;height:40px;color:var(--line);margin-top:-1px}
+  .wave svg{display:block;width:100%;height:40px}
+
+  .reveal{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s ease;transition-delay:var(--d,0ms)}
+  .reveal.in{opacity:1;transform:none}
+
+  @media (prefers-reduced-motion:reduce){
+    .reveal{opacity:1;transform:none;transition:none}
+    html{scroll-behavior:auto}
+  }
+
+  @media(max-width:900px){
+    .hero-grid{grid-template-columns:1fr;gap:30px}
+    .hero-media{max-width:300px}
+    .overview-grid{grid-template-columns:repeat(2,1fr)}
+    .food-grid,.stay-grid{grid-template-columns:1fr}
+    .day-cols{grid-template-columns:1fr}
+    .tips{grid-template-columns:1fr}
+  }
+  @media(max-width:560px){
+    .overview-grid{grid-template-columns:1fr}
+    .wrap{padding:0 18px}
+    .day-head,.day-body{padding-left:22px;padding-right:22px}
+    .day-seal{margin-left:0}
+    .tl-thumb{width:74px;height:56px}
+  }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap nav-in">
+    <div class="nav-brand">珠三角<i>·</i>风物志</div>
+    <div class="nav-links">
+      <a href="#day1">第1天</a><a href="#day2">第2天</a><a href="#day3">第3天</a>
+      <a href="#day4">第4天</a><a href="#day5">第5天</a><a href="#transit">交通</a>
+      <a href="#food">美食</a><a href="#stay">住宿</a><a href="#tips">贴士</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow">五日 · 三城 · 一江水 · 自驾</div>
+      <h1>珠三角<span class="slim">风物志</span></h1>
+      <p class="sub">广州 → 佛山 → 深圳，五天四夜自驾。早茶烟火、珠江夜航、华强北电子江湖与宝安送机——一份给王、张、韩三人小队的完整行程。</p>
+      <div class="hero-meta">
+        <span class="pill"><span class="dot dot--gz"></span><b>王</b> 深圳出发</span>
+        <span class="pill"><span class="dot dot--gz"></span><b>张</b>大连 → 广州 · 1号 18:00</span>
+        <span class="pill"><span class="dot dot--gz"></span><b>韩</b>天津 → 广州 · 2号 00:00</span>
+      </div>
+    </div>
+    <div class="hero-media">
+      <img src="images/gz-cantontower.jpg" alt="广州塔珠江夜景">
+      <span class="hero-seal">穗</span>
+      <span class="hero-cap">广州塔 · 珠江夜色</span>
+    </div>
+  </div>
+  <div class="wave"><svg viewBox="0 0 1440 40" preserveAspectRatio="none"><path d="M0,20 C240,0 480,40 720,20 C960,0 1200,40 1440,20 L1440,40 L0,40 Z" fill="currentColor" opacity=".35"/></svg></div>
+</header>
+
+<main class="wrap">
+
+  <!-- 行程总览 -->
+  <section id="overview">
+    <div class="sec-head reveal">
+      <span class="sec-no">壹</span><h2>行程总览</h2><span class="line"></span>
+    </div>
+    <div class="overview-grid">
+      <a class="ov-card reveal" style="--c:var(--cinnabar)" href="#day1">
+        <img loading="lazy" class="ov-img" src="images/gz-shamian.jpg" alt="沙面岛欧式建筑">
+        <div class="ov-body">
+          <div class="ov-day">DAY 01 · 1号</div>
+          <div class="ov-title">珠江夜畔</div>
+          <div class="ov-city">广州 · 穗</div>
+          <div class="ov-desc">王自驾赴穗，独游西关，傍晚接张，夜步珠江，凌晨再接韩。</div>
+        </div>
+      </a>
+      <a class="ov-card reveal" style="--c:var(--cinnabar);--d:60ms" href="#day2">
+        <img loading="lazy" class="ov-img" src="images/gz-sunyatsen.jpg" alt="中山纪念堂">
+        <div class="ov-body">
+          <div class="ov-day">DAY 02 · 2号</div>
+          <div class="ov-title">早茶与黄埔</div>
+          <div class="ov-city">广州 · 穗</div>
+          <div class="ov-desc">广式早茶、中山纪念堂、黄埔军校、珠江夜游，夜宿佛山。</div>
+        </div>
+      </a>
+      <a class="ov-card reveal" style="--c:var(--teal);--d:120ms" href="#day3">
+        <img loading="lazy" class="ov-img" src="images/fs-zumiao.jpg" alt="佛山祖庙">
+        <div class="ov-body">
+          <div class="ov-day">DAY 03 · 3号</div>
+          <div class="ov-title">食在顺德</div>
+          <div class="ov-city">佛山 · 禅</div>
+          <div class="ov-desc">佛山早茶、祖庙醒狮、岭南天地、顺德风味，四餐错开吃，傍晚自驾赴深。</div>
+        </div>
+      </a>
+      <a class="ov-card reveal" style="--c:var(--blue);--d:180ms" href="#day4">
+        <img loading="lazy" class="ov-img" src="images/sz-huaqiangbei.jpg" alt="华强北">
+        <div class="ov-body">
+          <div class="ov-day">DAY 04 · 4号</div>
+          <div class="ov-title">鹏城一日</div>
+          <div class="ov-city">深圳 · 鹏</div>
+          <div class="ov-desc">华强北电子江湖、人才公园、深圳湾日落、粤海街道总部大楼打卡。</div>
+        </div>
+      </a>
+      <a class="ov-card reveal" style="--c:var(--blue);--d:240ms" href="#day5">
+        <img loading="lazy" class="ov-img" src="images/sz-baoan-airport.jpg" alt="宝安机场">
+        <div class="ov-body">
+          <div class="ov-day">DAY 05 · 5号</div>
+          <div class="ov-title">送机收官</div>
+          <div class="ov-city">深圳 · 鹏</div>
+          <div class="ov-desc">深圳早餐、欢乐港湾海滨溜达，10:00 送张、韩至宝安机场。</div>
+        </div>
+      </a>
+    </div>
+  </section>
+
+  <!-- ============ 第1天 ============ -->
+  <section id="day1">
+    <div class="day reveal" style="--c:var(--cinnabar)">
+      <div class="day-banner"><img loading="lazy" src="images/gz-shamian.jpg" alt="沙面岛"></div>
+      <div class="day-head">
+        <div>
+          <div class="day-kicker">DAY 01 · 一号</div>
+          <h3>珠江夜畔 · 双人接机</h3>
+          <div class="where">广州 · 白云机场 ⇄ 市区 · 宿广州</div>
+        </div>
+        <div class="day-seal">穗</div>
+      </div>
+      <div class="day-body">
+        <div class="day-summary"><b>主线：</b>深圳 → 广州独游 → 18:00 接张 → 放行李 → 晚餐 → 珠江边散步 → 回酒店休整 → 凌晨 00:00 接韩 → 休息。今日最奔波，王全程开车，节奏放慢、留足接机缓冲。</div>
+        <ul class="tl">
+          <li class="tl-item"><span class="tl-time">08:30</span>
+            <div class="tl-body"><div class="tl-main">
+              <h4>深圳 → 广州（自驾） <span class="tag tag--go">行</span></h4>
+              <p>王驾车走广深沿江 / 京港澳高速，约 1.5–2 小时抵穗（10:00 前后到），建议早点出发。</p>
+            </div></div>
+          </li>
+          <li class="tl-item"><span class="tl-time">10:00 – 12:30</span>
+            <div class="tl-body"><div class="tl-main">
+              <h4>王独游 · 永庆坊 + 沙面 <span class="tag tag--play">玩</span><span class="tag tag--rec">推荐</span></h4>
+              <p>荔湾一条线：<span class="hl">永庆坊</span>（西关骑楼、非遗工坊）→ <span class="hl">沙面岛</span>（欧式建筑群、白鹅潭江景），出片，小红书热门老城街区。</p>
+            </div><img loading="lazy" class="tl-thumb" src="images/gz-yongqingfang.jpg" alt="永庆坊"></div>
+          </li>
+          <li class="tl-item"><span class="tl-time">12:30 – 13:30</span>
+            <div class="tl-body"><div class="tl-main">
+              <h4>西关午餐 <span class="tag tag--eat">吃</span></h4>
+              <p>宝华路一带：银记肠粉、陈添记鱼皮、南信双皮奶。</p>
+            </div><img loading="lazy" class="tl-thumb" src="images/food-cheungfun.jpg" alt="肠粉"></div>
+          </li>
+          <li class="tl-item"><span class="tl-time">13:30 – 16:30</span>
+            <div class="tl-body"><div class="tl-main">
+              <h4>陈家祠 / 荔枝湾 <span class="tag tag--play">玩</span></h4>
+              <p><span class="hl">陈家祠</span>（岭南建筑三雕两塑）或荔枝湾涌泛舟，视体力二选一。</p>
+            </div><img loading="lazy" class="tl-thumb" src="images/gz-chenjiaci.jpg" alt="陈家祠"></div>
+          </li>
+          <li class="tl-item"><span class="tl-time">16:30 – 18:00</span>
+            <div class="tl-body"><div class="tl-main">
+              <h4>驾车赴白云机场接张 <span class="tag tag--go">行</span><span class="tag tag--rec">接机</span></h4>
+              <p>自驾机场高速直达（约 45–60 分钟）。提前查航班落地航站楼（T1/T2）。</p></div><img loading="lazy" class="tl-thumb" src="images/gz-baiyun-airport-1.jpg" alt="白云机场 T1"></div>
+          </li>
+          <li class="tl-item"><span class="tl-time">18:30 – 19:00</span>
+            <div class="tl-body"><div class="tl-main">
+              <h4>市区 / 酒店放行李 <span class="tag tag--stay">住</span></h4>
+              <p>入住珠江新城或北京路附近酒店，先放行李再出门觅食。</p>
+            </div></div>
+          </li>
+          <li class="tl-item"><span class="tl-time">19:00 – 20:30</span>
+            <div class="tl-body"><div class="tl-main">
+              <h4>二人晚餐（王 + 张） <span class="tag tag--eat">吃</span></h4>
+              <p>粤菜馆：<span class="hl">炳胜品味</span>（烧鹅）/ <span class="hl">惠食佳</span>（啫啫煲）/ 广州酒家。</p>
+            </div><img loading="lazy" class="tl-thumb" src="images/food-roastgoose.jpg" alt="烧鹅"></div>
+          </li>
+          <li class="tl-item"><span class="tl-time">20:30 – 22:00</span>
+            <div class="tl-body"><div class="tl-main">
+              <h4>珠江边散步 <span class="tag tag--play">玩</span></h4>
+              <p>花城广场 → 海心沙 → 广州塔夜景。</p>
+            </div><img loading="lazy" class="tl-thumb" src="images/gz-pearlriver.jpg" alt="珠江夜景"></div>
+          </li>
+          <li class="tl-item"><span class="tl-time">00:00</span>
+            <div class="tl-body"><div class="tl-main">
+              <h4>白云机场接韩 <span class="tag tag--go">行</span><span class="tag tag--rec">接机</span></h4>
+              <p>22:00 回酒店休整，23:10 前后出发去机场；凌晨路况好，往返约 40–50 分钟，接上即回酒店休息。</p></div><img loading="lazy" class="tl-thumb" src="images/gz-baiyun-airport-2.jpg" alt="白云机场 T2"></div>
+          </li>
+        </ul>
+        <div class="day-cols">
+          <div class="dc"><h5><span class="ico">🍽️</span>今日吃什么</h5><ul><li><b>晚餐</b>：粤菜（烧鹅 / 啫啫煲 / 老火汤）</li><li><b>街边</b>：肠粉、鱼皮、双皮奶</li></ul></div>
+          <div class="dc"><h5><span class="ico">🚗</span>交通备忘</h5><ul><li>王驾车 深圳 → 广州</li><li>自驾进机场（高速直达）</li><li>凌晨自驾接机</li></ul></div>
+          <div class="dc"><h5><span class="ico">🏨</span>住宿</h5><ul><li>珠江新城 / 北京路</li><li>交通便利，方便凌晨往返</li></ul></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 第2天 ============ -->
+  <section id="day2">
+    <div class="day reveal" style="--c:var(--cinnabar)">
+      <div class="day-banner"><img loading="lazy" src="images/gz-whampoa.jpg" alt="黄埔军校旧址"></div>
+      <div class="day-head">
+        <div>
+          <div class="day-kicker">DAY 02 · 二号</div>
+          <h3>早茶与黄埔 · 珠江夜游</h3>
+          <div class="where">广州老城 · 长洲岛 · 珠江 → 晚赴佛山 · 宿佛山</div>
+        </div>
+        <div class="day-seal">穗</div>
+      </div>
+      <div class="day-body">
+        <div class="day-summary"><b>主线：</b>广式早茶 → 中山纪念堂 → 午餐 → 黄埔军校 → 珠江夜游 → 自驾赴佛山入住。黄埔军校在长洲岛、车位紧张，务必预留交通时间。</div>
+        <ul class="tl">
+          <li class="tl-item"><span class="tl-time">09:00 – 10:30</span>
+            <div class="tl-body"><div class="tl-main">
+              <h4>广式早茶 <span class="tag tag--eat">吃</span><span class="tag tag--rec">推荐</span></h4>
+              <p><span class="hl">点都德 / 陶陶居 / 广州酒家 / 泮溪酒家</span>任选。必点：虾饺、干蒸烧卖、豉汁凤爪、叉烧包、肠粉、艇仔粥、金钱肚。</p>
+            </div><img loading="lazy" class="tl-thumb" src="images/food-dimsum.jpg" alt="早茶点心"></div>
+          </li>
+          <li class="tl-item"><span class="tl-time">10:30 – 12:00</span>
+            <div class="tl-body"><div class="tl-main">
+              <h4>中山纪念堂 <span class="tag tag--play">玩</span></h4>
+              <p>驾车前往（蓝色琉璃瓦、八角形宫殿式大堂）。步行可至 <span class="hl">越秀山 · 五羊石像</span>，广州地标。</p>
+            </div><img loading="lazy" class="tl-thumb" src="images/gz-sunyatsen.jpg" alt="中山纪念堂"></div>
+          </li>
+          <li class="tl-item"><span class="tl-time">12:30 – 14:00</span>
+            <div class="tl-body"><div class="tl-main">
+              <h4>午餐 <span class="tag tag--eat">吃</span></h4>
+              <p><span class="hl">惠食佳</span>啫啫煲 / 炳胜公馆 / 大同酒家。乳鸽、啫啫黄鳝、老火靓汤。</p></div><img loading="lazy" class="tl-thumb" src="images/food-zhuzai.jpg" alt="啫啫煲"></div>
+          </li>
+          <li class="tl-item"><span class="tl-time">14:00 – 17:00</span>
+            <div class="tl-body"><div class="tl-main">
+              <h4>黄埔军校旧址 <span class="tag tag--play">玩</span></h4>
+              <p>位于<b>长洲岛</b>。驾车至鱼珠码头停车场 → 轮渡 / 公交上岛。含军校纪念馆与孙总理纪念室，预留往返 2–3 小时。</p>
+            </div><img loading="lazy" class="tl-thumb" src="images/gz-whampoa.jpg" alt="黄埔军校"></div>
+          </li>
+          <li class="tl-item"><span class="tl-time">17:30 – 19:00</span>
+            <div class="tl-body"><div class="tl-main">
+              <h4>回城 + 简餐 <span class="tag tag--eat">吃</span></h4>
+              <p>返天字码头 / 大沙头码头附近，先吃个牛三星、云吞面垫垫，等夜游。</p></div><img loading="lazy" class="tl-thumb" src="images/food-wonton.jpg" alt="云吞面"></div>
+          </li>
+          <li class="tl-item"><span class="tl-time">19:30 – 21:00</span>
+            <div class="tl-body"><div class="tl-main">
+              <h4>珠江夜游 <span class="tag tag--play">玩</span><span class="tag tag--rec">推荐</span></h4>
+              <p>天字码头 / 大沙头码头登船，航程约 60–70 分钟，看广州塔、猎德大桥、海心沙。建议提前线上购票。</p>
+            </div><img loading="lazy" class="tl-thumb" src="images/gz-pearlriver.jpg" alt="珠江夜游"></div>
+          </li>
+          <li class="tl-item"><span class="tl-time">21:00 – 22:30</span>
+            <div class="tl-body"><div class="tl-main">
+              <h4>自驾赴佛山 <span class="tag tag--go">行</span><span class="tag tag--stay">住</span></h4>
+              <p>自驾约 1 小时（广佛同城路网），入住祖庙 / 岭南天地附近酒店。</p>
+            </div></div>
+          </li>
+        </ul>
+        <div class="day-cols">
+          <div class="dc"><h5><span class="ico">🍽️</span>今日吃什么</h5><ul><li><b>早茶</b>：虾饺 / 烧卖 / 凤爪 / 肠粉</li><li><b>午餐</b>：啫啫煲 / 乳鸽 / 老火汤</li></ul></div>
+          <div class="dc"><h5><span class="ico">🚗</span>交通备忘</h5><ul><li>长洲岛往返预留 3 小时</li><li>夜游后自驾赴佛山（约 1 小时）</li></ul></div>
+          <div class="dc"><h5><span class="ico">📸</span>出片点</h5><ul><li>广州塔 / 猎德大桥 夜景</li><li>长洲岛 · 黄埔军校</li></ul></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 第3天 ============ -->
+  <section id="day3">
+    <div class="day reveal" style="--c:var(--teal)">
+      <div class="day-banner"><img loading="lazy" src="images/fs-lingnan.jpg" alt="岭南天地"></div>
+      <div class="day-head">
+        <div>
+          <div class="day-kicker">DAY 03 · 三号</div>
+          <h3>食在顺德 · 傍晚赴深</h3>
+          <div class="where">佛山祖庙 · 岭南天地 · 顺德 → 深圳 · 宿深圳</div>
+        </div>
+        <div class="day-seal">禅</div>
+      </div>
+      <div class="day-body">
+        <div class="day-summary"><b>主线：</b>佛山早茶 → 街头小吃 → 祖庙醒狮 → 岭南天地 → 顺德午餐 → 清晖园/南风古灶 → 下午茶 → 傍晚自驾赴深圳。四餐错开吃，佛山好味一网打尽。</div>
+        <ul class="tl">
+          <li class="tl-item"><span class="tl-time">08:30 – 09:40</span>
+            <div class="tl-body"><div class="tl-main">
+              <h4>佛山早茶 <span class="tag tag--eat">吃</span><span class="tag tag--rec">推荐</span></h4>
+              <p>凤城酒家 / 龙的酒楼 / 岭南天地茶楼。顺德点心自成一派：伦教糕、白糖糕、拆鱼粥、干蒸烧卖。</p></div><img loading="lazy" class="tl-thumb" src="images/fs-breakfast.jpg" alt="佛山早茶"></div>
+          </li>
+          <li class="tl-item"><span class="tl-time">10:20 – 10:50</span>
+            <div class="tl-body"><div class="tl-main">
+              <h4>街头加餐 <span class="tag tag--eat">吃</span><span class="tag tag--rec">新加</span></h4>
+              <p>边走边吃：<span class="hl">双皮奶</span>（民信 / 仁信）、炸牛奶、盲公饼、牛杂，甜咸搭着来。</p></div><img loading="lazy" class="tl-thumb" src="images/fs-snack.jpg" alt="炸牛奶"></div>
+          </li>
+          <li class="tl-item"><span class="tl-time">11:00 – 12:30</span>
+            <div class="tl-body"><div class="tl-main">
+              <h4>佛山祖庙 + 岭南天地 <span class="tag tag--play">玩</span></h4>
+              <p><span class="hl">祖庙</span>（黄飞鸿纪念馆、定时醒狮表演）→ <span class="hl">岭南天地</span>（骑楼商业街），两步路即达。</p>
+            </div><img loading="lazy" class="tl-thumb" src="images/fs-zumiao.jpg" alt="佛山祖庙"></div>
+          </li>
+          <li class="tl-item"><span class="tl-time">12:30 – 14:00</span>
+            <div class="tl-body"><div class="tl-main">
+              <h4>顺德午餐 <span class="tag tag--eat">吃</span><span class="tag tag--rec">推荐</span></h4>
+              <p>「食在广州，厨出凤城」：鱼生、烧鹅、毋米粥、拆鱼羹、均安蒸猪任选。</p>
+            </div><img loading="lazy" class="tl-thumb" src="images/fs-shuangpinai.jpg" alt="双皮奶"></div>
+          </li>
+          <li class="tl-item"><span class="tl-time">14:30 – 16:30</span>
+            <div class="tl-body"><div class="tl-main">
+              <h4>清晖园 / 南风古灶 + 下午茶 <span class="tag tag--play">玩</span><span class="tag tag--eat">吃</span></h4>
+              <p>可选景点：顺德<span class="hl">清晖园</span>或石湾<span class="hl">南风古灶</span>；途中来份下午茶：陈村粉、伦教糕、鱼皮角、糖水。</p></div><img loading="lazy" class="tl-thumb" src="images/fs-qinghui.jpg" alt="清晖园"></div>
+          </li>
+          <li class="tl-item"><span class="tl-time">16:30 – 17:30</span>
+            <div class="tl-body"><div class="tl-main">
+              <h4>回酒店取行李 + 备车 <span class="tag tag--stay">住</span></h4>
+              <p>退房、取行李，顺手打包几样地道小吃路上吃。</p>
+            </div></div>
+          </li>
+          <li class="tl-item"><span class="tl-time">17:30 – 19:30</span>
+            <div class="tl-body"><div class="tl-main">
+              <h4>傍晚自驾赴深圳 <span class="tag tag--go">行</span></h4>
+              <p>王驾车走广佛高速 / 广深高速，约 2 小时抵深，入住福田 / 南山。</p>
+            </div></div>
+          </li>
+          <li class="tl-item"><span class="tl-time">19:30 起</span>
+            <div class="tl-body"><div class="tl-main">
+              <h4>深圳自由夜 <span class="tag tag--play">玩</span><span class="tag tag--stay">住</span></h4>
+              <p>入住福田 / 南山。晚上可深圳湾公园散步，或海边吃个宵夜、欢乐海岸逛吃。</p>
+            </div></div>
+          </li>
+        </ul>
+        <div class="day-cols">
+          <div class="dc"><h5><span class="ico">🍽️</span>今日吃什么</h5><ul><li><b>四餐错开</b>：早茶 → 小吃 → 午餐 → 下午茶</li><li><b>必打卡</b>：双皮奶 / 鱼生 / 烧鹅 / 陈村粉</li></ul></div>
+          <div class="dc"><h5><span class="ico">🚗</span>交通备忘</h5><ul><li>傍晚自驾赴深圳约 2 小时</li><li>佛山市区驾车代步</li></ul></div>
+          <div class="dc"><h5><span class="ico">📸</span>出片点</h5><ul><li>祖庙 / 岭南天地</li><li>清晖园 / 南风古灶</li></ul></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 第4天 ============ -->
+  <section id="day4">
+    <div class="day reveal" style="--c:var(--blue)">
+      <div class="day-banner"><img loading="lazy" src="images/sz-talentpark-cbd.jpg" alt="深圳人才公园 CBD 天际线"></div>
+      <div class="day-head">
+        <div>
+          <div class="day-kicker">DAY 04 · 四号</div>
+          <h3>鹏城一日 · 华强北到深圳湾</h3>
+          <div class="where">深圳 · 华强北 · 人才公园 · 粤海街道 · 宿深圳</div>
+        </div>
+        <div class="day-seal">鹏</div>
+      </div>
+      <div class="day-body">
+        <div class="day-summary"><b>主线：</b>华强北 → 人才公园 → 深圳湾日落 → 粤海街道总部大楼打卡。从电子江湖到滨海天际线的一日动线。</div>
+        <ul class="tl">
+          <li class="tl-item"><span class="tl-time">09:00 – 09:40</span>
+            <div class="tl-body"><div class="tl-main">
+              <h4>深圳早餐 <span class="tag tag--eat">吃</span></h4>
+              <p>春满园 / 凤凰楼早茶，或街边肠粉 + 艇仔粥 / 港式冰室。</p></div><img loading="lazy" class="tl-thumb" src="images/sz-breakfast.jpg" alt="广式早餐"></div>
+          </li>
+          <li class="tl-item"><span class="tl-time">10:00 – 13:00</span>
+            <div class="tl-body"><div class="tl-main">
+              <h4>华强北 <span class="tag tag--play">玩</span><span class="tag tag--rec">推荐</span></h4>
+              <p>赛格广场、华强电子世界、明通数码城；<span class="hl">华强北博物馆</span>（需预约）讲尽电子产业史。</p>
+            </div><img loading="lazy" class="tl-thumb" src="images/sz-huaqiangbei.jpg" alt="华强北"></div>
+          </li>
+          <li class="tl-item"><span class="tl-time">13:00 – 14:00</span>
+            <div class="tl-body"><div class="tl-main">
+              <h4>午餐 <span class="tag tag--eat">吃</span></h4>
+              <p>华强北商圈简餐 / 港式茶餐厅 / 潮汕牛肉火锅。</p></div><img loading="lazy" class="tl-thumb" src="images/food-hotpot.jpg" alt="潮汕牛肉火锅"></div>
+          </li>
+          <li class="tl-item"><span class="tl-time">14:30 – 17:30</span>
+            <div class="tl-body"><div class="tl-main">
+              <h4>深圳人才公园 <span class="tag tag--play">玩</span><span class="tag tag--rec">推荐</span></h4>
+              <p>后海片区。湖畔步道、圆形大草坪，远处「春笋」华润大厦，出片胜地。</p>
+            </div><img loading="lazy" class="tl-thumb" src="images/sz-talentpark.jpg" alt="深圳人才公园航拍"></div>
+          </li>
+          <li class="tl-item"><span class="tl-time">17:30 – 19:00</span>
+            <div class="tl-body"><div class="tl-main">
+              <h4>深圳湾日落 <span class="tag tag--play">玩</span></h4>
+              <p>深圳湾公园沿海骑行 / 散步，看红树林与海面落日，直通后海 / 蛇口方向。</p></div><img loading="lazy" class="tl-thumb" src="images/sz-shenzhenbay.jpg" alt="深圳湾日落"></div>
+          </li>
+          <li class="tl-item"><span class="tl-time">19:00 – 21:00</span>
+            <div class="tl-body"><div class="tl-main">
+              <h4>粤海街道 · 总部大楼打卡 <span class="tag tag--play">玩</span><span class="tag tag--rec">推荐</span></h4>
+              <p>后海/科苑沿深圳湾看天际线：<span class="hl">春笋</span>（华润大厦）、<span class="hl">腾讯滨海大厦</span>、<span class="hl">大疆天空之城</span>、百度 / 阿里中心，夜景出片；就近后海 / 海岸城吃晚饭收尾。</p>
+            </div><img loading="lazy" class="tl-thumb" src="images/sz-chunsun.jpg" alt="华润春笋大厦"></div>
+          </li>
+        </ul>
+        <div class="day-cols">
+          <div class="dc"><h5><span class="ico">🍽️</span>今日吃什么</h5><ul><li><b>午餐</b>：港式 / 潮汕火锅</li><li><b>晚餐</b>：后海 / 海岸城 简餐</li></ul></div>
+          <div class="dc"><h5><span class="ico">🚗</span>交通备忘</h5><ul><li>驾车串联各点（留意停车）</li><li>华强北博物馆需预约</li></ul></div>
+          <div class="dc"><h5><span class="ico">📸</span>出片点</h5><ul><li>人才公园 / 深圳湾</li><li>粤海街道 CBD / 春笋</li></ul></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 第5天 ============ -->
+  <section id="day5">
+    <div class="day reveal" style="--c:var(--blue)">
+      <div class="day-banner"><img loading="lazy" src="images/sz-baoan-airport.jpg" alt="深圳宝安国际机场"></div>
+      <div class="day-head">
+        <div>
+          <div class="day-kicker">DAY 05 · 五号</div>
+          <h3>收官 · 早餐溜达，十点送机</h3>
+          <div class="where">深圳 · 早餐 · 欢乐港湾 → 宝安机场 · 行程结束</div>
+        </div>
+        <div class="day-seal">鹏</div>
+      </div>
+      <div class="day-body">
+        <div class="day-summary"><b>主线：</b>深圳早餐 → 欢乐港湾海滨溜达（近机场）→ 自驾赴宝安机场，10:00 前送张、韩登机。早上轻装，从容收尾。</div>
+        <ul class="tl">
+          <li class="tl-item"><span class="tl-time">08:00 – 08:40</span>
+            <div class="tl-body"><div class="tl-main">
+              <h4>深圳早餐 <span class="tag tag--eat">吃</span></h4>
+              <p>春满园 / 凤凰楼早茶，或街边肠粉 + 及第粥，吃个饱。</p></div><img loading="lazy" class="tl-thumb" src="images/sz-breakfast.jpg" alt="广式早餐"></div>
+          </li>
+          <li class="tl-item"><span class="tl-time">08:40 – 09:30</span>
+            <div class="tl-body"><div class="tl-main">
+              <h4>欢乐港湾海滨溜达 <span class="tag tag--play">玩</span></h4>
+              <p>驾车前往 + 海滨步道，吹海风看天际线；近机场顺路不绕。</p>
+            </div><img loading="lazy" class="tl-thumb" src="images/sz-ohbay.jpg" alt="欢乐港湾"></div>
+          </li>
+          <li class="tl-item"><span class="tl-time">09:30 – 10:00</span>
+            <div class="tl-body"><div class="tl-main">
+              <h4>自驾赴宝安机场 <span class="tag tag--go">行</span></h4>
+              <p>欢乐港湾到机场约 20 分钟，走滨海大道 / 机荷高速。</p>
+            </div></div>
+          </li>
+          <li class="tl-item"><span class="tl-time">10:00</span>
+            <div class="tl-body"><div class="tl-main">
+              <h4>送机 · 行程结束 <span class="tag tag--go">行</span></h4>
+              <p>10:00 前送张、韩至深圳宝安国际机场（SZX），互道再见，五天四夜圆满收官。</p>
+            </div></div>
+          </li>
+        </ul>
+        <div class="day-cols">
+          <div class="dc"><h5><span class="ico">🍽️</span>今日吃什么</h5><ul><li><b>早餐</b>：早茶 / 肠粉 + 及第粥</li><li><b>早午餐</b>：欢乐港湾简餐（可选）</li></ul></div>
+          <div class="dc"><h5><span class="ico">🚗</span>交通备忘</h5><ul><li>10:00 前送到宝安机场</li><li>欢乐港湾近机场，顺路</li></ul></div>
+          <div class="dc"><h5><span class="ico">📸</span>出片点</h5><ul><li>欢乐港湾海滨</li><li>宝安机场</li></ul></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 交通指南 -->
+  <section id="transit">
+    <div class="sec-head reveal"><span class="sec-no">贰</span><h2>交通速览（全程自驾）</h2><span class="line"></span></div>
+    <table class="reveal">
+      <thead><tr><th>区间</th><th>方式</th><th>时长</th><th>备注</th></tr></thead>
+      <tbody>
+        <tr><td>深圳 → 广州</td><td>自驾</td><td>1.5–2 小时</td><td>广深沿江 / 京港澳高速</td></tr>
+        <tr><td>广州市区 ⇄ 白云机场</td><td>自驾</td><td>45–60 分钟</td><td>机场高速直达</td></tr>
+        <tr><td>广州 → 佛山</td><td>自驾</td><td>约 1 小时</td><td>广佛同城路网</td></tr>
+        <tr><td>佛山 → 深圳</td><td>自驾</td><td>约 2 小时</td><td>广佛高速 / 广深高速</td></tr>
+        <tr><td>深圳市区 ⇄ 宝安机场</td><td>自驾</td><td>30–40 分钟</td><td>机荷 / 沿江高速</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 美食地图 -->
+  <section id="food">
+    <div class="sec-head reveal"><span class="sec-no">叁</span><h2>美食地图</h2><span class="line"></span></div>
+    <p class="reveal" style="font-size:13.5px;color:var(--ink-faint);margin:-20px 0 26px">综合小红书、大众点评、抖音本地攻略与官方信息整理。</p>
+    <div class="food-grid">
+      <div class="food-city reveal" style="--c:var(--cinnabar)">
+        <div class="fc-head"><span class="s">穗</span><div><h3>广州</h3><span>食在广州</span></div></div>
+        <img loading="lazy" class="fc-img" src="images/food-dimsum.jpg" alt="广式早茶点心">
+        <ul>
+          <li><b>早茶四件</b>：虾饺、干蒸烧卖、豉汁凤爪、叉烧包</li>
+          <li><b>肠粉 / 艇仔粥</b>：银记、陈添记</li>
+          <li><b>烧腊</b>：烧鹅、蜜汁叉烧</li>
+          <li><b>啫啫煲</b>：惠食佳</li>
+          <li><b>云吞面 / 牛杂 / 老火汤</b></li>
+          <li><b>甜点</b>：双皮奶、姜撞奶、鸡仔饼</li>
+        </ul>
+      </div>
+      <div class="food-city reveal" style="--c:var(--teal);--d:70ms">
+        <div class="fc-head"><span class="s">禅</span><div><h3>佛山 · 顺德</h3><span>厨出凤城</span></div></div>
+        <img loading="lazy" class="fc-img" src="images/fs-shuangpinai.jpg" alt="双皮奶">
+        <ul>
+          <li><b>双皮奶</b>：民信、仁信</li>
+          <li><b>陈村粉 / 大良崩砂</b></li>
+          <li><b>均安蒸猪 / 拆鱼羹</b></li>
+          <li><b>毋米粥 / 伦教糕</b></li>
+          <li><b>鱼生 / 炸牛奶 / 盲公饼</b></li>
+        </ul>
+      </div>
+      <div class="food-city reveal" style="--c:var(--blue);--d:140ms">
+        <div class="fc-head"><span class="s">鹏</span><div><h3>深圳</h3><span>移民之味</span></div></div>
+        <img loading="lazy" class="fc-img" src="images/food-cheungfun.jpg" alt="肠粉">
+        <ul>
+          <li><b>早茶</b>：春满园、凤凰楼</li>
+          <li><b>肠粉 / 港式冰室</b></li>
+          <li><b>潮汕牛肉火锅</b></li>
+          <li><b>椰子鸡 / 猪肚鸡</b></li>
+          <li><b>海鲜</b>：盐田海鲜街、蛇口海鲜</li>
+          <li><b>东门老街小吃</b></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 住宿建议 -->
+  <section id="stay">
+    <div class="sec-head reveal"><span class="sec-no">肆</span><h2>住宿建议</h2><span class="line"></span></div>
+    <div class="stay-grid">
+      <div class="stay reveal" style="--c:var(--cinnabar)">
+        <div class="n">第 1–2 晚 · 广州</div>
+        <h3>珠江新城 / 北京路</h3>
+        <p>近花城广场与广州塔，停车方便、交通便利，凌晨接机往返轻松；老城区北京路则美食环绕。3 人建议 1 间家庭房 / 2 间。</p>
+      </div>
+      <div class="stay reveal" style="--c:var(--teal);--d:70ms">
+        <div class="n">第 3 晚 · 佛山</div>
+        <h3>祖庙 / 岭南天地</h3>
+        <p>近祖庙商圈，逛祖庙、吃顺德菜都步行可达，停车也方便，性价比高于广州。</p>
+      </div>
+      <div class="stay reveal" style="--c:var(--blue);--d:140ms">
+        <div class="n">第 4–5 晚 · 深圳</div>
+        <h3>福田 / 南山（后海）</h3>
+        <p>福田近华强北、会展中心；南山后海近人才公园、深圳湾，自驾出行方便、直通机场，停车好找。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 实用贴士 -->
+  <section id="tips">
+    <div class="sec-head reveal"><span class="sec-no">伍</span><h2>实用贴士</h2><span class="line"></span></div>
+    <div class="tips">
+      <div class="tip reveal"><span class="ico">☔</span><p><b>天气与行李</b>：珠三角湿热多雨，备伞、防晒与轻便鞋；空调房备外套。</p></div>
+      <div class="tip reveal" style="--d:50ms"><span class="ico">🚗</span><p><b>自驾与停车</b>：王全程驾驶，司机勿饮酒；高德 / 百度实时路况；广州老城（沙面 / 永庆坊 / 纪念堂）停车紧张，建议停酒店或商场后步行 / 地铁游玩。</p></div>
+      <div class="tip reveal" style="--d:100ms"><span class="ico">🌙</span><p><b>凌晨接机</b>：韩 2 号 00:00 落地，自驾接机路况好，白云机场到市区约 40–50 分钟。</p></div>
+      <div class="tip reveal" style="--d:150ms"><span class="ico">🎫</span><p><b>预约购票</b>：珠江夜游、华强北博物馆建议提前线上预约 / 购票，旺季尤其。</p></div>
+      <div class="tip reveal" style="--d:200ms"><span class="ico">🚢</span><p><b>长洲岛</b>：黄埔军校在长洲岛，建议车停鱼珠码头停车场再轮渡 / 公交上岛，看好末班船。</p></div>
+      <div class="tip reveal" style="--d:250ms"><span class="ico">✈️</span><p><b>送机</b>：国内航班建议起飞前 2 小时抵达宝安机场 T3，自驾走机荷 / 沿江高速。</p></div>
+    </div>
+  </section>
+
+  
+
+</main>
+
+<footer>
+  <div>珠三角 · 风物志 <span class="s">广州 → 佛山 → 深圳</span></div>
+  <div style="margin-top:6px">王 · 张 · 韩 — 五天四夜自驾 · 一路顺风</div>
+</footer>
+
+<script>
+  const io = new IntersectionObserver((entries)=>{
+    entries.forEach(e=>{
+      if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); }
+    });
+  },{threshold:.12,rootMargin:'0px 0px -8% 0px'});
+  document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+</script>
+<style>
+  /* 灯箱（点击图片放大查看） */
+  img.tl-thumb,img.ov-img,img.fc-img,.day-banner img,.hero-media img{cursor:zoom-in}
+  .lightbox{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;background:rgba(20,16,10,.88);padding:4vw;cursor:zoom-out}
+  .lightbox.show{display:flex}
+  .lightbox img{max-width:92vw;max-height:88vh;border-radius:10px;box-shadow:0 30px 80px -30px #000;cursor:zoom-out}
+  .lightbox .lb-hint{position:absolute;bottom:3vh;left:0;right:0;text-align:center;color:rgba(255,255,255,.55);font-size:13px;letter-spacing:.1em;pointer-events:none}
+</style>
+<div class="lightbox" id="lightbox" aria-hidden="true">
+  <img id="lb-img" src="" alt="">
+  <span class="lb-hint">点击空白处或按 Esc 关闭</span>
+</div>
+<script>
+(function(){
+  var lb=document.getElementById('lightbox'), lbImg=document.getElementById('lb-img');
+  document.querySelectorAll('img').forEach(function(img){
+    if(img.closest('.lightbox')) return;
+    img.addEventListener('click',function(e){
+      e.preventDefault();
+      e.stopPropagation();
+      lbImg.src=img.currentSrc||img.src;
+      lb.classList.add('show');
+      lb.setAttribute('aria-hidden','false');
+      document.body.style.overflow='hidden';
+    });
+  });
+  function close(){ lb.classList.remove('show'); lb.setAttribute('aria-hidden','true'); lbImg.src=''; document.body.style.overflow=''; }
+  lb.addEventListener('click',close);
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape') close(); });
+})();
+</script>
+</body>
+</html>
